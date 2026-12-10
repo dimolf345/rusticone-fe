@@ -38,7 +38,7 @@ export class GenericCard {
   readonly footerClass = input<string>('');
 
   // Outputs
-  readonly action = output<ICardAction>();
+  readonly action = output<ICardAction<ICardPayload>>();
   readonly cardClick = output<void>();
 
   // Computed
@@ -73,14 +73,14 @@ export class GenericCard {
     this.action.emit({
       actionName,
       actionLabel,
-      item: this.payload(),
+      item: this.payload() ?? undefined,
     });
   }
 
   onPopoverAction(act: ICardAction): void {
     this.action.emit({
       ...act,
-      item: act.item ?? this.payload(),
+      item: (act.item as ICardPayload | undefined) ?? this.payload() ?? undefined,
     });
   }
 

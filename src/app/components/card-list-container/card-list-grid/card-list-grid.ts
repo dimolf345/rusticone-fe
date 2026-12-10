@@ -25,11 +25,11 @@ export class CardListGrid {
   readonly cardTemplate =
     input<TemplateRef<{ $implicit: unknown; item: unknown }> | null | undefined>(null);
 
-  readonly cardAction = output<ICardAction>();
+  readonly cardAction = output<ICardAction<ICardPayload>>();
 
   readonly trackBy = itemTrackBy;
 
-  onCardAction(action: ICardAction): void {
+  onCardAction(action: ICardAction<ICardPayload>): void {
     this.cardAction.emit(action);
   }
 

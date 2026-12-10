@@ -3,6 +3,7 @@ export * from './constants/api-endpoints.constant';
 export * from './constants/error.constant';
 export * from './constants/local-storage.constants';
 export * from './constants/routes.constant';
+export * from './dialog';
 export * from './guards';
 export * from './models/alert.model';
 export * from './models/auth.model';

@@ -1,10 +1,10 @@
-import { CardItem, ICardBadge } from '../models/card.model';
+import { ICardBadge, ICardPayload } from '../models/card.model';
 import { IProduct } from '../models/product.model';
 import { Product } from '../models/product.schema';
 
 export const DEFAULT_PRODUCT_IMAGE_FALLBACK = '';
 
-export function productToCardItem(product: Product | IProduct): CardItem {
+export function productToCardItem(product: Product | IProduct): ICardPayload {
   const imageUrl = product.productImages?.[0]?.trim() || DEFAULT_PRODUCT_IMAGE_FALLBACK;
   const formattedPrice = `€ ${product.basePrice.toFixed(2).replace('.', ',')}`;
 

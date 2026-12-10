@@ -31,10 +31,6 @@ export interface ICardPayload {
   categories?: string[];
 }
 
-export type ICardItem = ICardPayload;
-export type CardItem = ICardPayload;
-export type CardAction<T = unknown> = ICardAction<T>;
-
 export interface ICardGroup<T = unknown> {
   key: string;
   title: string;

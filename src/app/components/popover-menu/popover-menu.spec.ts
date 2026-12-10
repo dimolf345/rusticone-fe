@@ -15,8 +15,8 @@ describe('PopoverMenu', () => {
   const testIdPrefix = 'Popover Menu - ';
 
   const mockActions: ICardAction[] = [
-    { actionName: 'Modifica', icon: 'heroPencil' },
-    { actionName: 'Elimina', icon: 'heroTrash', theme: 'text-error' },
+    { actionName: 'Modifica', actionLabel: 'Modifica', icon: 'heroPencil' },
+    { actionName: 'Elimina', actionLabel: 'Elimina', icon: 'heroTrash', theme: 'text-error' },
   ];
 
   beforeEach(async () => {

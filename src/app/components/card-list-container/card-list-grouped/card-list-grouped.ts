@@ -36,7 +36,7 @@ export class CardListGrouped {
   readonly cardTemplate =
     input<TemplateRef<{ $implicit: unknown; item: unknown }> | null | undefined>(null);
 
-  readonly cardAction = output<ICardAction>();
+  readonly cardAction = output<ICardAction<ICardPayload>>();
 
   readonly #groupOpenState = signal<Record<string, boolean>>({});
 
@@ -60,7 +60,7 @@ export class CardListGrouped {
     }
   }
 
-  onCardAction(action: ICardAction): void {
+  onCardAction(action: ICardAction<ICardPayload>): void {
     this.cardAction.emit(action);
   }
 

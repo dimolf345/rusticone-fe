@@ -276,8 +276,9 @@ describe('CardListContainer', () => {
       const firstCardDebugEl = template.query(By.directive(GenericCard));
       const firstCardInstance = firstCardDebugEl.componentInstance as GenericCard;
 
-      const actionPayload: ICardAction = {
+      const actionPayload: ICardAction<ICardPayload> = {
         actionName: 'edit',
+        actionLabel: 'Modifica',
         item: mockProducts[0],
       };
       firstCardInstance.action.emit(actionPayload);
