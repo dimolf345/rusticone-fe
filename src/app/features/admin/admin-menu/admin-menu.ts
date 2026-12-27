@@ -10,11 +10,12 @@ import { RouterLink } from '@angular/router';
 import {
   APP_PATHS,
   BaseCardAction,
-  CardItem,
+  DialogService,
   ICardAction,
   ICardConfig,
+  ICardPayload,
   LayoutService,
-  productToCardItem,
+  productToCardItem
 } from '@core';
 import { DEFAULT_PRODUCT_CATEGORIES } from '@core/models/product.model';
 import { ProductsService } from '@core/services/products.service';
@@ -41,10 +42,11 @@ export default class AdminMenu {
   protected readonly paths = APP_PATHS;
   readonly layoutService = inject(LayoutService);
   #productsService = inject(ProductsService);
+  #dialogService = inject(DialogService);
   // #endregion
 
   readonly productResource = this.#productsService.getProductsResource();
-  readonly cardItems = computed<CardItem[]>(() => {
+  readonly cardItems = computed<ICardPayload[]>(() => {
     if (!this.productResource.hasValue()) {
       return [];
     }
@@ -93,9 +95,10 @@ export default class AdminMenu {
     }
   });
 
-  onProductAction(action: ICardAction): void {
+  onProductAction(action: ICardAction<ICardPayload>): void {
     switch (action.actionName) {
       case BaseCardAction.Delete:
+        this.#dialogService.confirmDelete(action.item?.title);
         break;
       default:
         return;

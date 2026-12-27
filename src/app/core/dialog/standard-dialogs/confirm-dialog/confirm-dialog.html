@@ -1,0 +1,61 @@
+<div [class]="containerClass()" data-testId="Confirm Dialog - Container">
+  <div class="dialog-accent-bar" aria-hidden="true"></div>
+
+  <div class="dialog-body">
+    <div class="dialog-header-row">
+      <div class="dialog-title-group">
+        @if (iconName(); as icon) {
+          <div [class]="iconWrapperClass()" data-testId="Confirm Dialog - Icon badge">
+            <ng-icon [name]="icon" size="1.1rem" />
+          </div>
+        }
+        <h3 class="dialog-title" data-testId="Confirm Dialog - Title">{{ data.title }}</h3>
+      </div>
+
+      <button
+        type="button"
+        class="dialog-close-btn"
+        aria-label="Chiudi finestra di conferma"
+        (click)="onCancel()"
+        data-testId="Confirm Dialog - Close button"
+      >
+        <ng-icon name="heroXMark" size="1.15rem" />
+      </button>
+    </div>
+
+    <div class="dialog-content">
+      <p class="dialog-message" data-testId="Confirm Dialog - Message">{{ data.message }}</p>
+
+      @if (data.entityName) {
+        <div class="dialog-entity-callout" data-testId="Confirm Dialog - Entity name">
+          {{ data.entityName }}
+        </div>
+      }
+
+      @if (data.description) {
+        <p class="dialog-description" data-testId="Confirm Dialog - Description">
+          {{ data.description }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <div class="dialog-actions" data-testId="Confirm Dialog - Actions">
+    <button
+      type="button"
+      class="dialog-cancel-btn"
+      (click)="onCancel()"
+      data-testId="Confirm Dialog - Cancel button"
+    >
+      {{ data.cancelLabel }}
+    </button>
+    <button
+      type="button"
+      [class]="confirmButtonClass()"
+      (click)="onConfirm()"
+      data-testId="Confirm Dialog - Confirm button"
+    >
+      {{ data.confirmLabel }}
+    </button>
+  </div>
+</div>

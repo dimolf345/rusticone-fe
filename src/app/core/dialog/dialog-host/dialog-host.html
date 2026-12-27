@@ -1,0 +1,16 @@
+<dialog
+  #dialogEl
+  [class]="dialogClasses()"
+  (close)="onNativeClose()"
+  (cancel)="onNativeCancel($event)"
+  data-testId="Dialog Host - Dialog element"
+>
+  <div [class]="modalBoxClasses()" data-testId="Dialog Host - Modal box">
+    <ng-container #contentOutlet></ng-container>
+  </div>
+  @if (!disableClose()) {
+    <form method="dialog" class="modal-backdrop" data-testId="Dialog Host - Backdrop form">
+      <button type="submit" data-testId="Dialog Host - Backdrop button">close</button>
+    </form>
+  }
+</dialog>

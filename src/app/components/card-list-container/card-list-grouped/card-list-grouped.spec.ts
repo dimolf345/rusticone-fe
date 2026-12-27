@@ -1,7 +1,7 @@
 import { ComponentRef, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { getByTestId, ICardAction, ICardGroup } from '@core';
+import { getByTestId, ICardAction, ICardGroup, ICardPayload } from '@core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GenericCard } from '../../generic-card/generic-card';
 import { CardListGrouped } from './card-list-grouped';
@@ -14,20 +14,43 @@ describe('CardListGrouped', () => {
 
   const testIdPrefix = 'Card List Container - ';
 
-  const mockGroups: ICardGroup<unknown>[] = [
+  const mockGroups: ICardGroup<ICardPayload>[] = [
     {
       key: 'Pizza',
       title: 'Pizza',
       items: [
-        { id: 'p1', name: 'Margherita', basePrice: 8.5 },
-        { id: 'p2', name: 'Diavola', basePrice: 9.5 },
+        {
+          id: 'p1',
+          title: 'Margherita',
+          description: '',
+          imageUrl: '',
+          imageAlt: 'Margherita',
+          footer: '€ 8,50',
+        },
+        {
+          id: 'p2',
+          title: 'Diavola',
+          description: '',
+          imageUrl: '',
+          imageAlt: 'Diavola',
+          footer: '€ 9,50',
+        },
       ],
       isOpen: true,
     },
     {
       key: 'Dolci',
       title: 'Dolci',
-      items: [{ id: 'd1', name: 'Tiramisù', basePrice: 5.0 }],
+      items: [
+        {
+          id: 'd1',
+          title: 'Tiramisù',
+          description: '',
+          imageUrl: '',
+          imageAlt: 'Tiramisù',
+          footer: '€ 5,00',
+        },
+      ],
       isOpen: true,
     },
   ];
@@ -103,7 +126,11 @@ describe('CardListGrouped', () => {
       component.cardAction.subscribe(actionSpy);
 
       const card = template.query(By.directive(GenericCard)).componentInstance as GenericCard;
-      const testAction: ICardAction = { actionName: 'select', item: mockGroups[0].items[0] };
+      const testAction: ICardAction<ICardPayload> = {
+        actionName: 'select',
+        actionLabel: 'Seleziona',
+        item: mockGroups[0].items[0],
+      };
       card.action.emit(testAction);
 
       expect(actionSpy).toHaveBeenCalledWith(testAction);

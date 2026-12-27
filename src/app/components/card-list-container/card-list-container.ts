@@ -41,8 +41,8 @@ export class CardListContainer {
   readonly loadingMessage = input<string>('Caricamento in corso...');
 
   // Outputs
-  readonly cardAction = output<ICardAction>();
-  readonly cardActions = output<ICardAction>();
+  readonly cardAction = output<ICardAction<ICardPayload>>();
+  readonly cardActions = output<ICardAction<ICardPayload>>();
 
   // Subcomponent child view reference
   readonly groupedComponent = viewChild(CardListGrouped);
@@ -161,7 +161,7 @@ export class CardListContainer {
     return this.groupedComponent()?.isGroupOpen(groupKey) ?? !this.initialCollapsed();
   }
 
-  onCardAction(action: ICardAction): void {
+  onCardAction(action: ICardAction<ICardPayload>): void {
     this.cardAction.emit(action);
     this.cardActions.emit(action);
   }

@@ -61,7 +61,11 @@ describe('CardListGrid', () => {
       component.cardAction.subscribe(emitSpy);
 
       const firstCardInstance = template.query(By.directive(GenericCard)).componentInstance as GenericCard;
-      const actionPayload: ICardAction = { actionName: 'edit', item: mockItems[0] };
+      const actionPayload: ICardAction<ICardPayload> = {
+        actionName: 'edit',
+        actionLabel: 'Modifica',
+        item: mockItems[0],
+      };
       firstCardInstance.action.emit(actionPayload);
 
       expect(emitSpy).toHaveBeenCalledWith(actionPayload);
