@@ -8,7 +8,7 @@ Built on **Angular 22** (standalone components, `@Service()`, signals, zoneless/
 
 ## 🏛️ Architecture Overview
 
-Dialogs are mounted dynamically through a single root-level anchor (`<app-dialog-outlet />` in `src/app/app.html`) and wrapped inside an internal daisyUI `<dialog>` shell (`DialogHostComponent`).
+Dialogs are mounted dynamically directly onto `document.body` via Angular's `createComponent` + `ApplicationRef.attachView` (requiring no `<app-dialog-outlet />` placeholder in templates) and wrapped inside an internal daisyUI `<dialog>` shell (`DialogHostComponent`).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -20,22 +20,18 @@ Dialogs are mounted dynamically through a single root-level anchor (`<app-dialog
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                       DialogService (@Service())                        │
 │  • Owns private registry: Map<id, DialogRef<unknown, unknown>>          │
-│  • Resolves root ViewContainerRef via internal DialogOutletRegistry     │
+│  • Mounts DialogHostComponent onto document.body via ApplicationRef     │
 │  • Rejects duplicate active IDs; exposes displayModal/close/closeAll    │
+│  • Auto-closes open dialogs on injector teardown via DestroyRef         │
 └───────────────┬──────────────────────────────────────────┬──────────────┘
-                │ creates DialogHostComponent              │ returns handle
+                │ creates & attaches DialogHostComponent   │ returns handle
                 ▼                                          ▼
 ┌───────────────────────────────────────┐    ┌────────────────────────────┐
-│  <app-dialog-outlet /> (in app.html)  │    │       DialogRef<T, R>      │
-│  Registers root ViewContainerRef once │    │  • id, instance, element   │
-└───────────────────┬───────────────────┘    │  • close(result?)          │
-                    │ mounts                 │  • afterClosed(): Obs<R?>  │
-                    ▼                        └─────────────▲──────────────┘
-┌───────────────────────────────────────┐                  │ injected via
-│    DialogHostComponent (internal)     │                  │ child Injector
-│                                       │                  │
-│  <dialog #dialogEl class="modal ..."> │                  │
-│    <div class="modal-box ...">        │                  │
+│    DialogHostComponent (internal)     │    │       DialogRef<T, R>      │
+│    appended to document.body          │    │  • id, instance, element   │
+│                                       │    │  • close(result?)          │
+│  <dialog #dialogEl class="modal ..."> │    │  • afterClosed(): Obs<R?>  │
+│    <div class="modal-box ...">        │    └─────────────▲──────────────┘
 │      <ng-container #contentOutlet /> ─┼──► User Content Component (T)
 │    </div>                             │      inject(DIALOG_DATA) as D
 │    @if (!disableClose()) {            │      inject(DialogRef)
@@ -62,17 +58,15 @@ Dialogs are mounted dynamically through a single root-level anchor (`<app-dialog
 | **`IDialogConfig<D>` / `DialogConfig<D>`** | `core/dialog/dialog.model.ts` | Configuration interface/alias for `id`, `data`, `disableClose`, `panelClass`, and `variant`. |
 | **`IDialogRef<T, R>`** | `core/dialog/dialog.model.ts` | Contract implemented by `DialogRef<T, R>`. |
 | **`DialogVariant`** | `core/dialog/dialog.model.ts` | Union of daisyUI modal position modifiers (`'modal' \| 'modal-bottom' \| 'modal-middle'`). |
-| **`DialogOutletComponent`** | `core/dialog/dialog-outlet/dialog-outlet.ts` | Root anchor component (`<app-dialog-outlet />`) placed once in `app.html`. |
 | **`ConfirmDialogComponent`** | `core/dialog/standard-dialogs/confirm-dialog/confirm-dialog.ts` | Reusable standard confirmation dialog resolving `true` (confirm), `false` (cancel), or `undefined` (ESC/backdrop). |
 | **`IConfirmDialogData` / `ConfirmDialogTone`** | `core/dialog/standard-dialogs/standard-dialogs.model.ts` | Data contract and tone types (`'danger' \| 'warning' \| 'info' \| 'primary'`) for `ConfirmDialogComponent`. |
-| **Standard Dialog Presets** | `core/dialog/standard-dialogs/standard-dialogs.presets.ts` | Ready-made payload builders (`createDeleteEntityDialogData`, `createDiscardChangesDialogData`, `createConfirmActionDialogData`). |
+| **Standard Dialog Presets** | `core/dialog/standard-dialogs/standard-dialogs.presets.ts` | Ready-made payload builders (`createDeleteEntityDialogData`, `createDiscardChangesDialogData`, `createConfirmActionDialogData`, `createRetryActionDialogData`). |
 
 ### Internal Implementation (not exported from public barrel)
 
 | Symbol | Location | Responsibility |
 | :--- | :--- | :--- |
 | **`DialogHostComponent`** | `core/dialog/dialog-host/dialog-host.ts` | Owns the native `<dialog>` element, mounts the content component in `AfterViewInit`, calls `showModal()`, and bridges native `'cancel'`/`'close'` events. |
-| **`DialogOutletRegistry`** | `core/dialog/dialog-outlet-registry.service.ts` | Internal `@Service()` holding the root `ViewContainerRef` so `DialogService`'s public API stays clean. |
 | **Internal Symbols** | `core/dialog/dialog-ref.ts` | Symbol-keyed hooks (`ATTACH_DIALOG_ELEMENT`, `ATTACH_DIALOG_INSTANCE`, `NOTIFY_NATIVE_CLOSE`, `IS_CLOSE_REQUESTED`) so `DialogRef`'s public surface has no internal mutation methods. |
 
 ---
@@ -94,8 +88,9 @@ sequenceDiagram
     Caller->>Service: displayModal(Content, config)
     Service->>Ref: new DialogRef(id)
     Note over Service: Register id -> ref synchronously in #openDialogs
-    Service->>Host: outletVcr.createComponent(DialogHostComponent)
+    Service->>Host: createComponent(DialogHostComponent, { environmentInjector })
     Service->>Host: setInput(componentType, config, dialogRef)
+    Service->>Host: appRef.attachView(hostView) & document.body.appendChild(hostEl)
     Service->>Host: hostRef.changeDetectorRef.detectChanges()
 
     activate Host
@@ -134,7 +129,7 @@ sequenceDiagram
 
 ### 1. Timing of `showModal()` and Synchronous Handle Readiness
 - Native `HTMLDialogElement.showModal()` throws an `InvalidStateError` if invoked before the `<dialog>` element is attached to the live DOM.
-- `DialogService.displayModal()` mounts `DialogHostComponent` into the root `ViewContainerRef` and immediately runs `hostRef.changeDetectorRef.detectChanges()`.
+- `DialogService.displayModal()` creates `DialogHostComponent`, attaches its host view to `ApplicationRef`, appends its DOM element to `document.body`, and immediately runs `hostRef.changeDetectorRef.detectChanges()`.
 - Inside `DialogHostComponent.ngAfterViewInit()`, the `<dialog>` element is already connected to the DOM: the host attaches `element` to `DialogRef`, creates the content component inside `#contentOutlet`, attaches `instance` to `DialogRef`, runs initial change detection on the content component, and calls `dialogEl.showModal()`.
 - By the time `displayModal()` returns, `dialogRef.id`, `dialogRef.instance`, `dialogRef.element`, and `dialogService.getOpenDialogs()` are all immediately populated and ready.
 
@@ -156,7 +151,7 @@ sequenceDiagram
 - **Error rollback**: If instantiating the content component throws an error, `DialogService` cleans up the registry entry and destroys the host component before re-throwing.
 
 ### 5. Safe Destruction
-- If a `DialogHostComponent` (or `<app-dialog-outlet />`) is destroyed while its `<dialog>` is still open, `DialogHostComponent.ngOnDestroy()` calls `dialogEl.close()` **first** so the browser cleanly removes the element from the top layer before removing the DOM node, then destroys the content component and notifies `DialogService` to remove the registry entry and complete `afterClosed()`.
+- If a `DialogHostComponent` (or the Angular `EnvironmentInjector` owning `DialogService`) is destroyed while its `<dialog>` is still open, `DialogService`'s `DestroyRef.onDestroy` calls `closeAll()`, and `DialogHostComponent.ngOnDestroy()` calls `dialogEl.close()` **first** so the browser cleanly removes the element from the top layer before removing the DOM node from `document.body`, detaching the view from `ApplicationRef`, removing the registry entry, and completing `afterClosed()`.
 
 ---
 
@@ -183,6 +178,11 @@ confirm(
 
 confirmDelete(
   entityName?: string,
+  overrides?: Partial<IConfirmDialogData>,
+  config?: Omit<DialogConfig<IConfirmDialogData>, 'data'>,
+): DialogRef<ConfirmDialogComponent, boolean>;
+
+confirmRetry(
   overrides?: Partial<IConfirmDialogData>,
   config?: Omit<DialogConfig<IConfirmDialogData>, 'data'>,
 ): DialogRef<ConfirmDialogComponent, boolean>;
@@ -340,9 +340,10 @@ onDeleteProduct(productName: string): void {
 
 | Preset Factory | Tone | Default Title | Use Case |
 | :--- | :--- | :--- | :--- |
-| `createDeleteEntityDialogData(entityName?, overrides?)` | `'danger'` | `'Conferma eliminazione'` | Destructive entity removal (products, quotes, categories). |
+| `createDeleteEntityDialogData(entityName?, overrides?)` | `'danger'` | `'Conferma eliminazione'` | Destructive entity removal with customized entity-name message (`products`, `quotes`, `categories`). |
 | `createDiscardChangesDialogData(overrides?)` | `'warning'` | `'Modifiche non salvate'` | Confirming navigation away from a dirty form. |
 | `createConfirmActionDialogData(title, message, overrides?)` | `'primary'` | *(provided)* | Generic approval before executing an important action. |
+| `createRetryActionDialogData(overrides?)` | `'warning'` | `'Operazione non riuscita'` | Interactive retry prompt when an API request fails (paired with `DialogService.confirmRetry()` / `RetryDialogError`). |
 
 ```typescript
 import {
@@ -391,15 +392,14 @@ const activeDialogs = this.#dialogService.getOpenDialogs();
 ## 🧪 Unit Testing Notes
 
 1. **JSDOM `<dialog>` Polyfill**: JSDOM does not natively implement `HTMLDialogElement.prototype.showModal`, `show`, `close`, or `returnValue`. A spec-faithful polyfill is configured globally in `src/test-setup.ts` so dialog unit tests work out of the box.
-2. **Mount `<app-dialog-outlet />` in Integration Tests**: Any test calling `DialogService.displayModal()` must mount `DialogOutletComponent` (for example via a minimal test host component with `<app-dialog-outlet />`), otherwise `DialogService` throws an error indicating no outlet is mounted.
-3. **Clean Up in `afterEach`**: Call `dialogService.closeAll()` and `fixture.destroy()` in `afterEach` to guarantee clean DOM and registry state between tests.
+2. **Zero Host Boilerplate Needed**: Because `DialogService` appends `DialogHostComponent` directly onto `document.body`, unit and integration tests can inject `DialogService` and call `displayModal()`, `confirmDelete()`, or `confirmRetry()` directly without mounting any outlet component.
+3. **Clean Up in `afterEach`**: Call `dialogService.closeAll()` in `afterEach` (or let `TestBed.resetTestingModule()` trigger `DestroyRef` cleanup) to guarantee clean DOM and registry state between tests.
 
 ---
 
 ## 📌 Best Practices & Gotchas
 
-1. **Do Not Import `DialogHostComponent` Directly**: `DialogHostComponent` is internal and intentionally excluded from `@core`. Always open dialogs through `DialogService.displayModal()`.
-2. **Place `<app-dialog-outlet />` Only Once**: `<app-dialog-outlet />` is already mounted in `src/app/app.html`. Do not add duplicate outlets in feature routes.
-3. **Handle `undefined` in `afterClosed()`**: Unless `disableClose: true` is set, users can always dismiss a modal via Escape or backdrop click—always handle `result === undefined` safely.
-4. **Zoneless & OnPush Compatibility**: Keep dialog content components `ChangeDetectionStrategy.OnPush` and drive UI state with Angular Signals (`signal()`, `computed()`) so updates render reliably without Zone.js.
-5. **Avoid Styling Conflicts on `.modal-backdrop`**: Custom dialog panel styling belongs in `panelClass` (applied to `.modal-box`) or the content component's own `.css` file using `@reference "#styles";`.
+1. **Do Not Import `DialogHostComponent` Directly**: `DialogHostComponent` is internal and intentionally excluded from `@core`. Always open dialogs through `DialogService.displayModal()` or its standard helpers (`confirm`, `confirmDelete`, `confirmRetry`).
+2. **Handle `undefined` in `afterClosed()`**: Unless `disableClose: true` is set, users can always dismiss a modal via Escape or backdrop click—always handle `result === undefined` safely.
+3. **Zoneless & OnPush Compatibility**: Keep dialog content components `ChangeDetectionStrategy.OnPush` and drive UI state with Angular Signals (`signal()`, `computed()`) so updates render reliably without Zone.js.
+4. **Avoid Styling Conflicts on `.modal-backdrop`**: Custom dialog panel styling belongs in `panelClass` (applied to `.modal-box`) or the content component's own `.css` file using `@reference "#styles";`.

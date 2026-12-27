@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  heroArrowPath,
   heroExclamationTriangle,
   heroInformationCircle,
   heroQuestionMarkCircle,
@@ -24,6 +25,7 @@ import { ConfirmDialogTone, IConfirmDialogData } from '../standard-dialogs.model
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     provideIcons({
+      heroArrowPath,
       heroTrash,
       heroExclamationTriangle,
       heroInformationCircle,

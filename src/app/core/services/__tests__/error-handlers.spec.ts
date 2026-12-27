@@ -1,7 +1,9 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_ERROR_CONSTANTS } from '../../constants/error.constant';
+import { ConfirmDialogComponent, DialogService } from '../../dialog';
 import {
   createMockAlertService,
   MockAlertService,
@@ -11,7 +13,8 @@ import {
 import { ALERT_DURATION } from '../../models/alert.model';
 import { AlertService } from '../alert.service';
 import { AuthErrorHandlerService } from '../auth-error-handler.service';
-import { AlertError } from '../error-handlers';
+import { AlertError, RetryDialogError } from '../error-handlers';
+import { ProductErrorHandlerService } from '../product-error-handler.service';
 
 class MockAction extends MockErrorAction<{ custom?: string }> {}
 class TestErrorHandler extends MockErrorHandler<{ custom?: string }> {}
@@ -151,6 +154,23 @@ describe('Error Handlers', () => {
 
       expect(defaultHandler.execute).toHaveBeenCalledWith(error, undefined);
     });
+
+    it('should normalize Observable, Promise, and synchronous action results via handleAsync', async () => {
+      const asyncObsHandler = new MockAction();
+      asyncObsHandler.execute.mockReturnValue(of('retried'));
+      asyncObsHandler.setErrorActionConfig({ errorStatus: [HttpStatusCode.ServiceUnavailable] });
+      errorHandler.addCustomHandler(asyncObsHandler);
+
+      const error503 = new HttpErrorResponse({ status: HttpStatusCode.ServiceUnavailable });
+      const callback = vi.fn();
+      const resultSpy = vi.fn();
+
+      errorHandler.handleAsync<string>(error503, { custom: 'async' }, callback).subscribe(resultSpy);
+
+      expect(asyncObsHandler.execute).toHaveBeenCalledWith(error503, { custom: 'async' });
+      expect(resultSpy).toHaveBeenCalledWith('retried');
+      expect(callback).toHaveBeenCalledWith(error503);
+    });
   });
 
   describe('AlertError', () => {
@@ -278,6 +298,143 @@ describe('Error Handlers', () => {
       expect(mockAlertService.show).toHaveBeenCalledWith({
         type: 'error',
         message: 'Internal Server Error',
+        closeTime: ALERT_DURATION.DEFAULT,
+        icon: null,
+      });
+    });
+  });
+
+  describe('RetryDialogError', () => {
+    let dialogService: DialogService;
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({});
+      dialogService = TestBed.inject(DialogService);
+    });
+
+    it('should open retry modal and emit true (and call onRetry) when confirmed', () => {
+      const retryError = new RetryDialogError(dialogService, {
+        dialog: { title: 'Eliminazione non riuscita' },
+      });
+      const onRetry = vi.fn();
+      const onCancel = vi.fn();
+      const resultSpy = vi.fn();
+
+      const error = new HttpErrorResponse({
+        status: HttpStatusCode.InternalServerError,
+        error: { message: 'Database temporaneamente non disponibile' },
+      });
+
+      retryError
+        .execute(error, {
+          dialog: { entityName: 'Pizza Margherita' },
+          onRetry,
+          onCancel,
+        })
+        .subscribe(resultSpy);
+
+      const dialogRef = dialogService.getOpenDialogs()[0];
+      const dialogInstance = dialogRef.instance as ConfirmDialogComponent;
+      expect(dialogInstance.data.title).toBe('Eliminazione non riuscita');
+      expect(dialogInstance.data.entityName).toBe('Pizza Margherita');
+      expect(dialogInstance.data.description).toBe('Database temporaneamente non disponibile');
+
+      dialogInstance.onConfirm();
+
+      expect(resultSpy).toHaveBeenCalledWith(true);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('should emit false (and call onCancel) when retry modal is cancelled', () => {
+      const retryError = new RetryDialogError(dialogService);
+      const onRetry = vi.fn();
+      const onCancel = vi.fn();
+      const resultSpy = vi.fn();
+
+      retryError
+        .execute(new HttpErrorResponse({ status: HttpStatusCode.BadGateway }), {
+          onRetry,
+          onCancel,
+        })
+        .subscribe(resultSpy);
+
+      const dialogInstance = dialogService.getOpenDialogs()[0].instance as ConfirmDialogComponent;
+      dialogInstance.onCancel();
+
+      expect(resultSpy).toHaveBeenCalledWith(false);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onRetry).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ProductErrorHandlerService', () => {
+    let productErrorHandler: ProductErrorHandlerService;
+    let dialogService: DialogService;
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      mockAlertService = createMockAlertService();
+      TestBed.configureTestingModule({
+        providers: [
+          ProductErrorHandlerService,
+          { provide: AlertService, useValue: mockAlertService },
+        ],
+      });
+      productErrorHandler = TestBed.inject(ProductErrorHandlerService);
+      dialogService = TestBed.inject(DialogService);
+    });
+
+    it('should open retry modal and emit boolean via handleAsync when retryable is true', () => {
+      const confirmRetrySpy = vi.spyOn(dialogService, 'confirmRetry');
+      const resultSpy = vi.fn();
+      const error500 = new HttpErrorResponse({
+        status: HttpStatusCode.InternalServerError,
+        url: '/products/p1',
+      });
+
+      productErrorHandler
+        .handleAsync<boolean>(error500, {
+          retryable: true,
+          dialog: { entityName: 'Rustico Leccese' },
+        })
+        .subscribe(resultSpy);
+
+      expect(confirmRetrySpy).toHaveBeenCalledTimes(1);
+      const openDialog = dialogService.getOpenDialogs()[0];
+      expect(openDialog).toBeDefined();
+
+      (openDialog.instance as ConfirmDialogComponent).onConfirm();
+      expect(resultSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should show 404 alert when product is not found and no onRetry callback is provided', () => {
+      const error404 = new HttpErrorResponse({
+        status: HttpStatusCode.NotFound,
+        url: '/products/p99',
+      });
+
+      productErrorHandler.handle(error404);
+
+      expect(mockAlertService.show).toHaveBeenCalledWith({
+        type: 'error',
+        message: 'Il prodotto richiesto non è stato trovato.',
+        closeTime: ALERT_DURATION.DEFAULT,
+        icon: null,
+      });
+    });
+
+    it('should fallback to default product error alert on unhandled non-retryable error', () => {
+      const error500 = new HttpErrorResponse({
+        status: HttpStatusCode.InternalServerError,
+        url: '/products',
+      });
+
+      productErrorHandler.handle(error500);
+
+      expect(mockAlertService.show).toHaveBeenCalledWith({
+        type: 'error',
+        message: "Si è verificato un errore durante l'operazione sul prodotto.",
         closeTime: ALERT_DURATION.DEFAULT,
         icon: null,
       });
