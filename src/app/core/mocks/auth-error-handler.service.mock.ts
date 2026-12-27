@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal, WritableSignal } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import { vi } from 'vitest';
 import { IAlertItem } from '../models/alert.model';
 import { IErrorAction } from '../models/error-handler.model';
@@ -62,6 +63,17 @@ export class MockAuthErrorHandlerService {
       callback?: (error: HttpErrorResponse) => void,
     ): void => {
       callback?.(_error);
+    },
+  );
+
+  handleAsync = vi.fn(
+    <TResult = unknown>(
+      _error: HttpErrorResponse,
+      _context?: Partial<IAlertItem>,
+      callback?: (error: HttpErrorResponse) => void,
+    ): Observable<TResult> => {
+      callback?.(_error);
+      return of(undefined as TResult);
     },
   );
 }

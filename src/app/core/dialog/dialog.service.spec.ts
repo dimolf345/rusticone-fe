@@ -470,5 +470,21 @@ describe('DialogService', () => {
       expect(resultSpy).toHaveBeenCalledWith(false);
       expect(service.getOpenDialogs()).toEqual([]);
     });
+
+    it('should open a retry confirmation dialog via confirmRetry() and resolve true when retrying', () => {
+      const dialogRef = service.confirmRetry({ entityName: 'Pizza Margherita' });
+      const resultSpy = vi.fn();
+      dialogRef.afterClosed().subscribe(resultSpy);
+
+      expect(dialogRef.element.classList.contains('modal-middle')).toBe(true);
+      expect(dialogRef.element.textContent).toContain('Operazione non riuscita');
+      expect(dialogRef.element.textContent).toContain('Pizza Margherita');
+      expect(dialogRef.element.textContent).toContain('Riprova');
+
+      dialogRef.instance.onConfirm();
+
+      expect(resultSpy).toHaveBeenCalledWith(true);
+      expect(service.getOpenDialogs()).toEqual([]);
+    });
   });
 });

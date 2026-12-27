@@ -1,5 +1,7 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { WritableSignal } from '@angular/core';
+import { Observable } from 'rxjs';
+import { IConfirmDialogData } from '../dialog/standard-dialogs/standard-dialogs.model';
 
 /**
  * Predicate function used to evaluate whether an ErrorAction should handle a specific HttpErrorResponse.
@@ -83,6 +85,37 @@ export interface IApiErrorHandler<TContext = unknown> {
   handle(httpError: HttpErrorResponse, context?: TContext, callBack?: ErrorCallback): void;
 
   /**
+   * Dispatches an HTTP error asynchronously and returns the matched action's outcome
+   * normalized as an RxJS `Observable<TResult>`.
+   *
+   * Use `handleAsync` instead of {@link handle} whenever the error strategy involves
+   * asynchronous work or user interaction (e.g. waiting for a retry confirmation modal
+   * inside an RxJS `retry({ delay })` or `catchError` operator).
+   *
+   * Resolution & normalization behavior:
+   * 1. Selects the highest-priority matching custom action (or `defaultErrorHandler`)
+   *    using the exact same status, URL, and predicate rules as {@link handle}.
+   * 2. If no handler matches and no default handler is configured, invokes `callBack`
+   *    and returns `of(undefined)`.
+   * 3. Executes `handler.execute(httpError, context)` and normalizes its return value:
+   *    - `Observable<TResult>` -> returned directly (e.g. `RetryDialogError`).
+   *    - `Promise<TResult>` -> wrapped with `from(result)`.
+   *    - Synchronous value or `void` (e.g. `AlertError`) -> wrapped with `of(result)`.
+   * 4. Invokes `callBack?.(httpError)` via `tap` each time the normalized stream emits.
+   *
+   * @template TResult Expected value type emitted by the matched error action.
+   * @param httpError The HTTP error response to handle.
+   * @param context Optional runtime context to pass to the matching action.
+   * @param callBack Optional callback invoked when the action emits.
+   * @returns An `Observable<TResult>` emitting the matched action's result.
+   */
+  handleAsync<TResult = unknown>(
+    httpError: HttpErrorResponse,
+    context?: TContext,
+    callBack?: ErrorCallback,
+  ): Observable<TResult>;
+
+  /**
    * Registers a custom error action in the handler's registry.
    *
    * @param handler The IErrorAction instance to add.
@@ -97,4 +130,18 @@ export interface IApiErrorHandler<TContext = unknown> {
    * @returns The handler instance for method chaining.
    */
   setDefaultHandler?(handler: IErrorAction<TContext> | null): IApiErrorHandler<TContext>;
+}
+
+/**
+ * Context metadata accepted by {@link RetryDialogError} to customize and react to retry modals.
+ */
+export interface IRetryDialogErrorContext {
+  /** Marks the failed operation as eligible for interactive retry via modal. */
+  retryable?: boolean;
+  /** Optional dialog data overrides passed to `DialogService.confirmRetry()`. */
+  dialog?: Partial<IConfirmDialogData>;
+  /** Optional callback invoked when the user confirms retrying (`afterClosed()` emits `true`). */
+  onRetry?: () => void;
+  /** Optional callback invoked when the user cancels or dismisses the retry modal. */
+  onCancel?: () => void;
 }

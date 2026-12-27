@@ -3,11 +3,14 @@ import {
   Component,
   computed,
   debounced,
+  DestroyRef,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
+  AlertService,
   APP_PATHS,
   BaseCardAction,
   DialogService,
@@ -15,12 +18,13 @@ import {
   ICardConfig,
   ICardPayload,
   LayoutService,
-  productToCardItem
+  productToCardItem,
 } from '@core';
 import { DEFAULT_PRODUCT_CATEGORIES } from '@core/models/product.model';
 import { ProductsService } from '@core/services/products.service';
 import { provideIcons } from '@ng-icons/core';
 import { heroPencil, heroTrash } from '@ng-icons/heroicons/outline';
+import { catchError, EMPTY, filter, switchMap, take, tap } from 'rxjs';
 import { CardListContainer } from '../../../components/card-list-container/card-list-container';
 import { Searchbar } from '../../../components/searchbar/searchbar';
 
@@ -43,6 +47,8 @@ export default class AdminMenu {
   readonly layoutService = inject(LayoutService);
   #productsService = inject(ProductsService);
   #dialogService = inject(DialogService);
+  #alertService = inject(AlertService);
+  #destroyRef = inject(DestroyRef);
   // #endregion
 
   readonly productResource = this.#productsService.getProductsResource();
@@ -96,13 +102,40 @@ export default class AdminMenu {
   });
 
   onProductAction(action: ICardAction<ICardPayload>): void {
-    switch (action.actionName) {
+    const { actionName, item } = action;
+    switch (actionName) {
       case BaseCardAction.Delete:
-        this.#dialogService.confirmDelete(action.item?.title);
+        this.#deleteProduct(item?.title, item?.id);
         break;
       default:
         return;
     }
+  }
+
+  #deleteProduct(productTitle?: string, productId?: string): void {
+    this.#dialogService
+      .confirmDelete(productTitle)
+      .afterClosed()
+      .pipe(
+        filter((hasConfirmed) => !!hasConfirmed),
+        take(1),
+        switchMap(() =>
+          productId
+            ? this.#productsService.deleteProduct(productId, productTitle).pipe(
+                tap(() => {
+                  const successMessage = productTitle
+                    ? `Il prodotto "${productTitle}" è stato eliminato con successo!`
+                    : 'Prodotto eliminato con successo!';
+                  this.#alertService.success(successMessage);
+                  this.productResource.reload();
+                }),
+                catchError(() => EMPTY),
+              )
+            : EMPTY,
+        ),
+        takeUntilDestroyed(this.#destroyRef),
+      )
+      .subscribe();
   }
 }
 

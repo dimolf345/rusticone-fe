@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { signal, WritableSignal } from '@angular/core';
+import { from, isObservable, Observable, of, tap } from 'rxjs';
 import {
   ErrorActionConfig,
   ErrorCallback,
@@ -99,14 +100,92 @@ export abstract class BaseErrorHandler<TContext = unknown> implements IApiErrorH
    * @param callBack Optional callback invoked after handling completes.
    */
   handle(httpError: HttpErrorResponse, context?: TContext, callBack?: ErrorCallback): void {
+    const handler = this.#resolveHandler(httpError, context);
+    if (handler) {
+      handler.execute(httpError, context);
+      callBack?.(httpError);
+    }
+  }
+
+  /**
+   * Dispatches an HTTP error response asynchronously and returns the matched action's
+   * outcome normalized as an `Observable<TResult>`.
+   *
+   * Unlike {@link handle} (which is fire-and-forget and returns `void` for synchronous
+   * side effects like toast banners), `handleAsync` keeps the caller inside a reactive
+   * RxJS stream so operators such as `retry({ delay })` or `catchError` can await
+   * user-driven or async recovery actions (e.g. {@link RetryDialogError}).
+   *
+   * Execution flow:
+   * 1. Resolves the winning {@link IErrorAction} via `#resolveHandler(httpError, context)`
+   *    (sorting custom actions by descending `priority`, filtering by `errorStatus`, `urls`,
+   *    and `predicate`, and falling back to `defaultErrorHandler`).
+   * 2. If no custom or default action exists, calls `callBack?.(httpError)` immediately
+   *    and returns `of(undefined as TResult)`.
+   * 3. Calls `handler.execute(httpError, context)` and normalizes its return value into
+   *    an `Observable<TResult>`:
+   *    - If `execute()` returns an `Observable` (checked via `isObservable`), it is used as-is.
+   *    - If `execute()` returns a `Promise`, it is converted with `from(result)`.
+   *    - If `execute()` returns a synchronous value or `void` (such as `AlertError`),
+   *      it is wrapped with `of(result)` so downstream subscribers still receive an emission
+   *      and complete cleanly without hanging.
+   * 4. Attaches `tap(() => callBack?.(httpError))` so `callBack` runs once the action emits.
+   *
+   * @example
+   * ```ts
+   * return this.#http.delete<void>(url, options).pipe(
+   *   retry({
+   *     delay: (err: HttpErrorResponse) =>
+   *       this.#productErrorHandler
+   *         .handleAsync<boolean>(err, { retryable: true, dialog: { entityName: name } })
+   *         .pipe(switchMap((shouldRetry) => (shouldRetry ? of(true) : throwError(() => err)))),
+   *   }),
+   * );
+   * ```
+   *
+   * @template TResult Expected type emitted by the resolved action (e.g. `boolean` for retry modals).
+   * @param httpError The HTTP error response to handle.
+   * @param context Optional runtime context forwarded to predicate evaluation and `execute()`.
+   * @param callBack Optional callback executed when the normalized `Observable` emits.
+   * @returns An `Observable<TResult>` representing the completion/value of the matched error action.
+   */
+  handleAsync<TResult = unknown>(
+    httpError: HttpErrorResponse,
+    context?: TContext,
+    callBack?: ErrorCallback,
+  ): Observable<TResult> {
+    const handler = this.#resolveHandler(httpError, context);
+    if (!handler) {
+      callBack?.(httpError);
+      return of(undefined as TResult);
+    }
+
+    const result = handler.execute(httpError, context);
+    const result$: Observable<TResult> = isObservable(result)
+      ? (result as Observable<TResult>)
+      : result instanceof Promise
+        ? from(result as Promise<TResult>)
+        : of(result as TResult);
+
+    return result$.pipe(tap(() => callBack?.(httpError)));
+  }
+
+  /**
+   * Selects the highest-priority custom error action matching `httpError` and `context`
+   * (by status code, URL substring, and optional predicate), falling back to
+   * `defaultErrorHandler()` when no custom action matches.
+   */
+  #resolveHandler(
+    httpError: HttpErrorResponse,
+    context?: TContext,
+  ): IErrorAction<TContext> | null {
     const { status } = httpError;
 
-    // Sort by priority (higher priority first)
     const sortedHandlers = [...this.customErrorHandlers()].sort(
       (a, b) => b.priority - a.priority,
     );
 
-    const errorHandler = sortedHandlers.find((handler) => {
+    const matchedHandler = sortedHandlers.find((handler) => {
       const statusMatches =
         handler.errorStatus.length === 0 || handler.errorStatus.includes(status);
 
@@ -120,17 +199,7 @@ export abstract class BaseErrorHandler<TContext = unknown> implements IApiErrorH
       return statusMatches && urlMatches && predicateMatches;
     });
 
-    if (errorHandler) {
-      errorHandler.execute(httpError, context);
-      callBack?.(httpError);
-      return;
-    }
-
-    const defaultHandler = this.defaultErrorHandler();
-    if (defaultHandler) {
-      defaultHandler.execute(httpError, context);
-      callBack?.(httpError);
-    }
+    return matchedHandler ?? this.defaultErrorHandler();
   }
 
   /**

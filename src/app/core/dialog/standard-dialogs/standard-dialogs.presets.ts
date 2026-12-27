@@ -8,9 +8,13 @@ export function createDeleteEntityDialogData(
   entityName?: string,
   overrides?: Partial<IConfirmDialogData>,
 ): IConfirmDialogData {
+  const defaultMessage = entityName
+    ? `Sei sicuro di voler eliminare "${entityName}"?`
+    : 'Sei sicuro di voler eliminare questo elemento?';
+
   return {
     title: 'Conferma eliminazione',
-    message: 'Sei sicuro di voler eliminare questo elemento?',
+    message: defaultMessage,
     entityName,
     description: 'Questa azione è definitiva e non può essere annullata.',
     tone: 'danger',
@@ -53,6 +57,25 @@ export function createConfirmActionDialogData(
     confirmLabel: 'Conferma',
     cancelLabel: 'Annulla',
     icon: 'heroQuestionMarkCircle',
+    ...overrides,
+  };
+}
+
+/**
+ * Standard preset for a failed operation offering the user the option to retry.
+ * Resolves `afterClosed()` with `true` when the user chooses to retry.
+ */
+export function createRetryActionDialogData(
+  overrides?: Partial<IConfirmDialogData>,
+): IConfirmDialogData {
+  return {
+    title: 'Operazione non riuscita',
+    message: "Si è verificato un errore durante l'operazione. Vuoi riprovare?",
+    description: 'Verifica la connessione o riprova tra qualche istante.',
+    tone: 'warning',
+    confirmLabel: 'Riprova',
+    cancelLabel: 'Annulla',
+    icon: 'heroArrowPath',
     ...overrides,
   };
 }

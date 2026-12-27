@@ -49,12 +49,15 @@ The error-handling system is built on two complementary design patterns:
 
 | Class / Interface | Location | Responsibility |
 | :--- | :--- | :--- |
-| **`IErrorAction<TContext>`** | `models/error-handler.model.ts` | Interface defining an individual error strategy (status codes, priority, predicate, context, execute). |
+| **`IErrorAction<TContext>`** | `models/error-handler.model.ts` | Interface defining an individual error strategy (status codes, URLs, priority, predicate, context, `execute`). |
+| **`IRetryDialogErrorContext`** | `models/error-handler.model.ts` | Context contract for interactive retry modal strategies (`retryable`, `dialog`, `onRetry`, `onCancel`). |
 | **`BaseErrorAction<TContext>`** | `services/error-handlers/base-error.ts` | Abstract base class implementing `IErrorAction` with fluent method chaining (`setErrorActionConfig`, `setContext`). |
-| **`AlertError`** | `services/error-handlers/alert-error.ts` | Concrete action that displays notifications using `AlertService`. |
-| **`IApiErrorHandler<TContext>`** | `models/error-handler.model.ts` | Interface defining the error registry and dispatch contract. |
-| **`BaseErrorHandler<TContext>`** | `services/error-handlers/base-error.ts` | Abstract base class managing reactive signal registries and priority dispatching. |
+| **`AlertError`** | `services/error-handlers/alert-error.ts` | Concrete synchronous action that displays notifications using `AlertService`. |
+| **`RetryDialogError`** | `services/error-handlers/retry-dialog-error.ts` | Concrete reactive action opening `DialogService.confirmRetry()` and returning `Observable<boolean>`. |
+| **`IApiErrorHandler<TContext>`** | `models/error-handler.model.ts` | Interface defining the error registry and synchronous (`handle`) / asynchronous (`handleAsync`) dispatch contracts. |
+| **`BaseErrorHandler<TContext>`** | `services/error-handlers/base-error.ts` | Abstract base class managing reactive signal registries, priority resolution (`#resolveHandler`), `handle()`, and `handleAsync()`. |
 | **`AuthErrorHandlerService`** | `services/auth-error-handler.service.ts` | Domain-specific singleton service configured with authentication error rules. |
+| **`ProductErrorHandlerService`** | `services/product-error-handler.service.ts` | Domain-specific singleton service managing product errors and interactive delete/mutation retry modals. |
 
 ---
 
@@ -87,12 +90,77 @@ sequenceDiagram
     Handler-->>Service: Optional callback invoked
 ```
 
-### Matching Rules:
-1. **Status Code Matching**: `handler.errorStatus.includes(status)` (an empty array `[]` matches any HTTP status).
-2. **Endpoint URL Matching**: If `handler.urls` is specified (e.g. `['/auth/register']`), `httpError.url` must contain at least one of the matching endpoint strings. An empty array or `undefined` matches all URLs.
-3. **Predicate Evaluation**: If a `predicate` function is defined, it receives `(httpError, context)` and must return `true`.
-4. **Priority Ordering**: Handlers are sorted by `priority` descending (`b.priority - a.priority`), ensuring specific rules take precedence over generic rules.
-5. **Fallback**: If no custom action matches, `defaultErrorHandler` is executed.
+### Matching Rules (`#resolveHandler`):
+Both `handle()` and `handleAsync()` share the internal `#resolveHandler(httpError, context)` method:
+1. **Priority Ordering**: Custom handlers are sorted by `priority` descending (`b.priority - a.priority`), ensuring specific rules take precedence over generic rules.
+2. **Status Code Matching**: `handler.errorStatus.includes(status)` (an empty array `[]` matches any HTTP status).
+3. **Endpoint URL Matching**: If `handler.urls` is specified (e.g. `['/auth/register']`), `httpError.url` must contain at least one of the matching endpoint strings. An empty array or `undefined` matches all URLs.
+4. **Predicate Evaluation**: If a `predicate` function is defined, it receives `(httpError, context)` and must return `true`.
+5. **Fallback**: If no custom action matches, `defaultErrorHandler()` is returned (or `null` if none is set).
+
+---
+
+## ⚡ Synchronous (`handle`) vs Asynchronous (`handleAsync`) Dispatch
+
+`BaseErrorHandler` exposes two dispatch methods depending on whether the caller needs to react to an asynchronous recovery action:
+
+| Method | Return Type | When to Use |
+| :--- | :--- | :--- |
+| **`handle(err, context?, cb?)`** | `void` | **Fire-and-forget** side effects (e.g. `AlertError` toast notifications, logging, immediate navigation) inside `catchError` before re-throwing. |
+| **`handleAsync<TResult>(err, context?, cb?)`** | `Observable<TResult>` | **Interactive or async recovery** inside an RxJS stream (e.g. `RetryDialogError` modal inside `retry({ delay })`), keeping the caller's stream alive until the user responds. |
+
+### How `handleAsync<TResult>()` Normalizes Action Results
+After `#resolveHandler` selects the winning `IErrorAction`, `handleAsync` executes `handler.execute(httpError, context)` and normalizes any return shape into an `Observable<TResult>`:
+- **`Observable<TResult>`** (`isObservable(result)`): returned directly (e.g. `RetryDialogError` returning `dialogRef.afterClosed()` mapped to `Observable<boolean>`).
+- **`Promise<TResult>`** (`result instanceof Promise`): converted via `from(result)`.
+- **Synchronous value or `void`** (e.g. `AlertError` returning `undefined`): wrapped in `of(result as TResult)` so downstream operators never hang if a synchronous fallback action wins instead of an async action.
+- If no custom or default handler is configured at all, `callBack?.(httpError)` is invoked immediately and `of(undefined as TResult)` is returned.
+
+### Interactive Retry Example (`ProductsService.deleteProduct` + `RetryDialogError`)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Component as AdminMenu
+    participant Service as ProductsService
+    participant Handler as ProductErrorHandlerService
+    participant Action as RetryDialogError
+    participant Dialog as DialogService (confirmRetry)
+
+    Component->>Service: deleteProduct(productId, productName)
+    Note over Service: HTTP DELETE fails (e.g. 500)
+    Service->>Handler: handleAsync<boolean>(err, { retryable: true, dialog: { entityName } })
+    Handler->>Action: execute(err, context)
+    Action->>Dialog: confirmRetry(dialogOverrides)
+    Dialog-->>Action: afterClosed() emits true ("Riprova") or false ("Annulla")
+    Action-->>Service: Observable<boolean> emits shouldRetry
+    alt shouldRetry === true
+        Note over Service: of(true) triggers RxJS retry -> re-runs HTTP DELETE
+        Service-->>Component: emits success -> AlertService.success() + reload()
+    else shouldRetry === false (or undefined from sync fallback)
+        Note over Service: throwError(() => err) terminates stream
+    end
+```
+
+```typescript
+// Inside ProductsService:
+deleteProduct(productId: string, productName?: string): Observable<void> {
+  const httpOptions = { ...this.#httpOptions };
+  const url = `${this.baseUrl}/${productId}`;
+
+  return this.#http.delete<void>(url, httpOptions).pipe(
+    retry({
+      delay: (err: HttpErrorResponse) =>
+        this.#productErrorHandler
+          .handleAsync<boolean>(err, {
+            retryable: true,
+            dialog: productName ? { entityName: productName } : undefined,
+          })
+          .pipe(switchMap((shouldRetry) => (shouldRetry ? of(true) : throwError(() => err)))),
+    }),
+  );
+}
+```
 
 ---
 

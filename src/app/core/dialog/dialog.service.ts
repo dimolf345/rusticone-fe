@@ -15,6 +15,7 @@ import { DialogRef, NOTIFY_NATIVE_CLOSE } from './dialog-ref';
 import {
   ConfirmDialogComponent,
   createDeleteEntityDialogData,
+  createRetryActionDialogData,
   IConfirmDialogData,
 } from './standard-dialogs';
 
@@ -169,5 +170,16 @@ export class DialogService {
     config?: Omit<DialogConfig<IConfirmDialogData>, 'data'>,
   ): DialogRef<ConfirmDialogComponent, boolean> {
     return this.confirm(createDeleteEntityDialogData(entityName, overrides), config);
+  }
+
+  /**
+   * Opens the standard retry confirmation dialog when an operation fails.
+   * Resolves `afterClosed()` with `true` when the user chooses to retry.
+   */
+  confirmRetry(
+    overrides?: Partial<IConfirmDialogData>,
+    config?: Omit<DialogConfig<IConfirmDialogData>, 'data'>,
+  ): DialogRef<ConfirmDialogComponent, boolean> {
+    return this.confirm(createRetryActionDialogData(overrides), config);
   }
 }
