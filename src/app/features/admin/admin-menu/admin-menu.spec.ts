@@ -1,11 +1,21 @@
-import { type HttpResourceRef } from '@angular/common/http';
+import { HttpErrorResponse, type HttpResourceRef } from '@angular/common/http';
 import { ComponentRef, DebugElement, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { APP_PATHS, getByTestId, LayoutService, Product } from '@core';
-import { MockLayoutService } from '@core/mocks';
+import {
+  AlertService,
+  APP_PATHS,
+  BaseCardAction,
+  ConfirmDialogComponent,
+  DialogService,
+  getByTestId,
+  LayoutService,
+  Product,
+} from '@core';
+import { createMockAlertService, MockAlertService, MockLayoutService } from '@core/mocks';
 import { ProductsService } from '@core/services/products.service';
+import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CardListContainer } from '../../../components/card-list-container/card-list-container';
 import { GenericCard } from '../../../components/generic-card/generic-card';
@@ -52,23 +62,33 @@ describe('AdminMenu', () => {
   const loadingSig = signal<boolean>(false);
   const errorSig = signal<unknown>(undefined);
 
+  const reloadSpy = vi.fn();
+
   const mockProductResource = {
     value: valueSig.asReadonly(),
     hasValue: () => errorSig() === undefined && valueSig() !== undefined,
     isLoading: loadingSig.asReadonly(),
     status: () => (loadingSig() ? 'loading' : errorSig() ? 'error' : 'resolved'),
     error: errorSig.asReadonly(),
-    reload: vi.fn(),
+    reload: reloadSpy,
   } as unknown as HttpResourceRef<Product[]>;
 
   const mockProductsService = {
     getProductsResource: vi.fn(() => mockProductResource),
+    deleteProduct: vi.fn(() => of(undefined)),
   };
+
+  let mockAlertService: MockAlertService;
+  let dialogService: DialogService;
 
   beforeEach(async () => {
     valueSig.set([]);
     loadingSig.set(false);
     errorSig.set(undefined);
+    reloadSpy.mockClear();
+    mockProductsService.deleteProduct.mockReset();
+    mockProductsService.deleteProduct.mockReturnValue(of(undefined));
+    mockAlertService = createMockAlertService();
 
     await TestBed.configureTestingModule({
       imports: [AdminMenu],
@@ -76,10 +96,12 @@ describe('AdminMenu', () => {
         provideRouter([]),
         { provide: LayoutService, useClass: MockLayoutService },
         { provide: ProductsService, useValue: mockProductsService },
+        { provide: AlertService, useValue: mockAlertService },
       ],
     }).compileComponents();
 
     layoutService = TestBed.inject(LayoutService) as unknown as MockLayoutService;
+    dialogService = TestBed.inject(DialogService);
     fixture = TestBed.createComponent(AdminMenu);
     component = fixture.componentInstance;
     template = fixture.debugElement;
@@ -144,6 +166,7 @@ describe('AdminMenu', () => {
     });
 
     afterEach(() => {
+      dialogService.closeAll();
       vi.useRealTimers();
     });
 
@@ -171,7 +194,7 @@ describe('AdminMenu', () => {
       expect((genericCards[0].componentInstance as GenericCard).footerClass()).toBe('');
       expect((genericCards[0].componentInstance as GenericCard).layout()).toBe('vertical');
       expect((genericCards[0].componentInstance as GenericCard).size()).toBe('regular');
-      expect((genericCards[0].componentInstance as GenericCard).round()).toBe('sm');
+      expect((genericCards[0].componentInstance as GenericCard).round()).toBe('regular');
     });
 
     it('should dynamically update cardConfig when layoutService screenSize changes', () => {
@@ -184,7 +207,7 @@ describe('AdminMenu', () => {
       expect(listInstance.cardConfig()).toEqual({
         layout: 'horizontal',
         size: 'small',
-        round: 'sm',
+        round: 'regular',
         border: 'sm',
       });
 
@@ -194,7 +217,7 @@ describe('AdminMenu', () => {
       expect(listInstance.cardConfig()).toEqual({
         layout: 'vertical',
         size: 'regular',
-        round: 'sm',
+        round: 'regular',
         border: 'sm',
       });
     });
@@ -239,6 +262,83 @@ describe('AdminMenu', () => {
       fixture.detectChanges();
 
       expect(previewText?.nativeElement.textContent).toContain('"Rustico Leccese"');
+    });
+
+    it('should open a danger confirmation dialog with customized product name message on delete action', () => {
+      valueSig.set(mockProducts);
+      fixture.detectChanges();
+
+      component.onProductAction({
+        actionName: BaseCardAction.Delete,
+        actionLabel: 'Elimina',
+        item: component.cardItems()[0],
+      });
+
+      const openDialogs = dialogService.getOpenDialogs();
+      expect(openDialogs.length).toBe(1);
+      const confirmInstance = openDialogs[0].instance as ConfirmDialogComponent;
+      expect(confirmInstance.data.tone).toBe('danger');
+      expect(confirmInstance.data.message).toContain('Pizza Margherita');
+      expect(confirmInstance.data.entityName).toBe('Pizza Margherita');
+    });
+
+    it('should not delete, show alert, or reload when admin cancels the delete confirmation dialog', () => {
+      valueSig.set(mockProducts);
+      fixture.detectChanges();
+
+      component.onProductAction({
+        actionName: BaseCardAction.Delete,
+        actionLabel: 'Elimina',
+        item: component.cardItems()[0],
+      });
+
+      const confirmInstance = dialogService.getOpenDialogs()[0].instance as ConfirmDialogComponent;
+      confirmInstance.onCancel();
+
+      expect(mockProductsService.deleteProduct).not.toHaveBeenCalled();
+      expect(mockAlertService.success).not.toHaveBeenCalled();
+      expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('should call deleteProduct, display a success alert, and reload products when admin confirms deletion', () => {
+      valueSig.set(mockProducts);
+      fixture.detectChanges();
+
+      component.onProductAction({
+        actionName: BaseCardAction.Delete,
+        actionLabel: 'Elimina',
+        item: component.cardItems()[0],
+      });
+
+      const confirmInstance = dialogService.getOpenDialogs()[0].instance as ConfirmDialogComponent;
+      confirmInstance.onConfirm();
+
+      expect(mockProductsService.deleteProduct).toHaveBeenCalledWith('p1', 'Pizza Margherita');
+      expect(mockAlertService.success).toHaveBeenCalledWith(
+        'Il prodotto "Pizza Margherita" è stato eliminato con successo!',
+      );
+      expect(reloadSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show a success alert or reload products when deleteProduct fails', () => {
+      mockProductsService.deleteProduct.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500 })),
+      );
+      valueSig.set(mockProducts);
+      fixture.detectChanges();
+
+      component.onProductAction({
+        actionName: BaseCardAction.Delete,
+        actionLabel: 'Elimina',
+        item: component.cardItems()[0],
+      });
+
+      const confirmInstance = dialogService.getOpenDialogs()[0].instance as ConfirmDialogComponent;
+      confirmInstance.onConfirm();
+
+      expect(mockProductsService.deleteProduct).toHaveBeenCalledWith('p1', 'Pizza Margherita');
+      expect(mockAlertService.success).not.toHaveBeenCalled();
+      expect(reloadSpy).not.toHaveBeenCalled();
     });
   });
 });

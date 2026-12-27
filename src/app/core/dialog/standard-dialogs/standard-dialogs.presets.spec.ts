@@ -3,6 +3,7 @@ import {
   createConfirmActionDialogData,
   createDeleteEntityDialogData,
   createDiscardChangesDialogData,
+  createRetryActionDialogData,
 } from './standard-dialogs.presets';
 
 describe('Standard Dialog Presets', () => {
@@ -11,12 +12,21 @@ describe('Standard Dialog Presets', () => {
       const data = createDeleteEntityDialogData('Pizza Margherita');
 
       expect(data.title).toBe('Conferma eliminazione');
+      expect(data.message).toContain('Pizza Margherita');
       expect(data.entityName).toBe('Pizza Margherita');
       expect(data.tone).toBe('danger');
       expect(data.confirmLabel).toBe('Elimina');
       expect(data.cancelLabel).toBe('Annulla');
       expect(data.icon).toBeUndefined();
       expect(data.description).toBeTruthy();
+    });
+
+    it('should use a generic confirmation message when entityName is omitted', () => {
+      const data = createDeleteEntityDialogData();
+
+      expect(data.message).toBe('Sei sicuro di voler eliminare questo elemento?');
+      expect(data.entityName).toBeUndefined();
+      expect(data.tone).toBe('danger');
     });
 
     it('should allow overriding individual fields', () => {
@@ -57,6 +67,30 @@ describe('Standard Dialog Presets', () => {
       expect(data.tone).toBe('primary');
       expect(data.confirmLabel).toBe('Invia');
       expect(data.cancelLabel).toBe('Annulla');
+    });
+  });
+
+  describe('createRetryActionDialogData', () => {
+    it('should build default retry dialog data', () => {
+      const data = createRetryActionDialogData();
+
+      expect(data.title).toBe('Operazione non riuscita');
+      expect(data.tone).toBe('warning');
+      expect(data.confirmLabel).toBe('Riprova');
+      expect(data.cancelLabel).toBe('Annulla');
+      expect(data.icon).toBe('heroArrowPath');
+      expect(data.description).toBeTruthy();
+    });
+
+    it('should allow overriding retry dialog fields', () => {
+      const data = createRetryActionDialogData({
+        title: 'Eliminazione non riuscita',
+        entityName: 'Rustico Leccese',
+      });
+
+      expect(data.title).toBe('Eliminazione non riuscita');
+      expect(data.entityName).toBe('Rustico Leccese');
+      expect(data.confirmLabel).toBe('Riprova');
     });
   });
 });

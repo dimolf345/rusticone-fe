@@ -4,4 +4,5 @@ export {
   createConfirmActionDialogData,
   createDeleteEntityDialogData,
   createDiscardChangesDialogData,
+  createRetryActionDialogData,
 } from './standard-dialogs.presets';
