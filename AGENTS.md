@@ -32,22 +32,34 @@ The application showcases catering buffet packages, menu customization, quote/or
 ## 📐 Project Structure & Conventions
 
 ```
-src/
-├── app/
-│   ├── core/               # Singleton services, interceptors, guards, global configs
-│   ├── shared/             # Reusable UI components (buttons, modals, cards), pipes, directives
-│   ├── features/           # Feature-based domain modules (routes & pages)
-│   │   ├── home/           # Landing page & hero presentation
-│   │   ├── buffet/         # Buffet packages, menu builder, item catalog
-│   │   ├── quote/          # Quote request & order summary
-│   │   └── chat/           # AI chatbot assistant for catering inquiries
-│   ├── app.config.ts       # Application providers (router, http, zoneless, etc.)
-│   ├── app.routes.ts       # Root routing definitions
-│   └── app.ts              # Root standalone component
-├── assets/ / public/       # Static assets, images, icons, manifests
-├── styles.css              # Global styles, Tailwind imports, theme configurations
-└── index.html              # HTML entrypoint
+├── docs/                   # Architecture, service, and component documentation
+├── public/                 # Static assets, images, icons, manifests
+└── src/
+    ├── app/
+    │   ├── components/     # Reusable UI components (alerts-list, card-list-container, generic-card, main-logo, popover-menu, searchbar)
+    │   ├── core/           # Core module (@core): constants, dialog, guards, interceptors, layout, mappers, mocks, models, services, utils
+    │   ├── features/       # Feature-based domain routes & pages
+    │   │   ├── admin/      # Admin dashboard, menu CRUD (admin-menu, add-product, edit-product, product-form), quotes (admin-quotes)
+    │   │   ├── auth/       # Authentication routes & pages (login, register)
+    │   │   ├── customer/   # Customer dashboard & catering area
+    │   │   ├── landing/    # Public landing page & hero presentation
+    │   │   └── not-found/  # 404 fallback page
+    │   ├── app.config.ts   # Application providers (router with withComponentInputBinding, HttpClient + interceptors, global error listeners)
+    │   ├── app.routes.ts   # Root routing definitions
+    │   └── app.ts          # Root standalone component (with app.html)
+    ├── environments/       # Environment configurations (@env)
+    ├── styles.css          # Global styles, Tailwind v4, DaisyUI theme & custom utilities (#styles)
+    ├── index.html          # HTML entrypoint
+    ├── main.ts             # Application bootstrap entrypoint
+    └── test-setup.ts       # Vitest & Angular TestBed setup
 ```
+
+### Path Aliases
+
+- `@core` / `@core/*` → `src/app/core` (barrel export & subpaths)
+- `@env` / `@env/*` → `src/environments`
+- `@mocks` / `@mocks/*` → `src/app/core/mocks` (available in `*.spec.ts` via `tsconfig.spec.json`)
+- `#styles` → `./src/styles.css` (CSS `@reference "#styles";` import map in `package.json`)
 
 ---
 
@@ -89,6 +101,7 @@ src/
 
 - **Prettier**: Use Prettier for formatting (`"semi": true`, `"singleQuote": true`, `"printWidth": 100`). Always end statements with semicolons.
 - **Icons**: This project uses `@ng-icons/core` to provide icons. `NgIcon` component should be used to display icons. The icons are imported from `@ng-icons/heroicons/outline` or `@ng-icons/heroicons/solid`.
+- **JSDoc & Comments**: All JSDoc documentation and inline code comments must always be written in **English**.
 
 ### 5. Git & Commits
 

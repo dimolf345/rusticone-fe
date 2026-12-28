@@ -13,13 +13,13 @@ export interface IProductUploadImage {
   name: string;
   size: number;
   uploadSessionId?: string;
+  uploadedUrl?: string;
   status: ProductImageUploadStatus;
 }
 
-export interface IProductUploadResponse {
+export interface IUploadResult {
   uploadSessionId: string;
-  urls?: string[];
-  images?: Array<{ name: string; uploadSessionId: string }>;
+  imageUrls: string[];
 }
 
 export interface IProductFormRawValue {
@@ -90,4 +90,3 @@ export const DEFAULT_PRODUCT_SIZE_PRESETS: IProductSizePresetOption[] = [
   { value: 12, label: '12 (Teglia)' },
   { value: 24, label: '24 (Maxi)' },
 ];
-

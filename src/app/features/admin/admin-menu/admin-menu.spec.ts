@@ -2,7 +2,7 @@ import { HttpErrorResponse, type HttpResourceRef } from '@angular/common/http';
 import { ComponentRef, DebugElement, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import {
   AlertService,
   APP_PATHS,
@@ -80,6 +80,7 @@ describe('AdminMenu', () => {
 
   let mockAlertService: MockAlertService;
   let dialogService: DialogService;
+  let router: Router;
 
   beforeEach(async () => {
     valueSig.set([]);
@@ -102,6 +103,8 @@ describe('AdminMenu', () => {
 
     layoutService = TestBed.inject(LayoutService) as unknown as MockLayoutService;
     dialogService = TestBed.inject(DialogService);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(AdminMenu);
     component = fixture.componentInstance;
     template = fixture.debugElement;
@@ -339,6 +342,38 @@ describe('AdminMenu', () => {
       expect(mockProductsService.deleteProduct).toHaveBeenCalledWith('p1', 'Pizza Margherita');
       expect(mockAlertService.success).not.toHaveBeenCalled();
       expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('should redirect to ADMIN_EDIT_MENU_ITEM with productId when admin clicks the edit action', () => {
+      valueSig.set(mockProducts);
+      fixture.detectChanges();
+
+      component.onProductAction({
+        actionName: BaseCardAction.Update,
+        actionLabel: 'Modifica',
+        item: component.cardItems()[0],
+      });
+
+      expect(router.navigate).toHaveBeenCalledWith([
+        APP_PATHS.DASHBOARD.ADMIN_EDIT_MENU_ITEM,
+        'p1',
+      ]);
+    });
+
+    it('should not navigate on edit action when product id is missing', () => {
+      component.onProductAction({
+        actionName: BaseCardAction.Update,
+        actionLabel: 'Modifica',
+        item: {
+          title: 'Senza ID',
+          description: '',
+          imageUrl: '',
+          imageAlt: 'Senza ID',
+          footer: '€ 5,00',
+        },
+      });
+
+      expect(router.navigate).not.toHaveBeenCalled();
     });
   });
 });

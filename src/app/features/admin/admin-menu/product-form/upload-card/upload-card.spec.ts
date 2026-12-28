@@ -63,7 +63,9 @@ describe('UploadCard', () => {
 
     it('should display the staged status badge by default when status is "staged"', () => {
       const stagedBadge = getByTestId(template, 'Image status staged', { prefix: testIdPrefix });
-      const uploadedBadge = getByTestId(template, 'Image status uploaded', { prefix: testIdPrefix });
+      const uploadedBadge = getByTestId(template, 'Image status uploaded', {
+        prefix: testIdPrefix,
+      });
       const uploadingBadge = getByTestId(template, 'Image status uploading', {
         prefix: testIdPrefix,
       });

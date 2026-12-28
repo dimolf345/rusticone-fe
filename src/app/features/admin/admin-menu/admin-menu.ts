@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AlertService,
   APP_PATHS,
@@ -45,6 +45,7 @@ export default class AdminMenu {
   // #region DEPENDENCIES
   protected readonly paths = APP_PATHS;
   readonly layoutService = inject(LayoutService);
+  #router = inject(Router);
   #productsService = inject(ProductsService);
   #dialogService = inject(DialogService);
   #alertService = inject(AlertService);
@@ -104,6 +105,11 @@ export default class AdminMenu {
   onProductAction(action: ICardAction<ICardPayload>): void {
     const { actionName, item } = action;
     switch (actionName) {
+      case BaseCardAction.Update:
+        if (item?.id) {
+          this.#router.navigate([APP_PATHS.DASHBOARD.ADMIN_EDIT_MENU_ITEM, item.id]);
+        }
+        break;
       case BaseCardAction.Delete:
         this.#deleteProduct(item?.title, item?.id);
         break;

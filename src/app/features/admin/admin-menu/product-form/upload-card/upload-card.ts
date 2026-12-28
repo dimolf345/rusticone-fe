@@ -19,7 +19,9 @@ import { heroCheck, heroXMark } from '@ng-icons/heroicons/outline';
       <div class="image-meta">
         <span class="image-name" [title]="cardInfo().name">{{ cardInfo().name }}</span>
         <div class="image-meta-sub">
-          <span class="image-size">{{ (cardInfo().size / 1024).toFixed(0) }} KB</span>
+          @if (cardInfo().size > 0) {
+            <span class="image-size">{{ (cardInfo().size / 1024).toFixed(0) }} KB</span>
+          }
           <span class="image-status-badge">
             @switch (cardInfo().status) {
               @case ('uploaded') {
