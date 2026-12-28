@@ -159,4 +159,91 @@ describe('ProductsService', () => {
       expect(mockAlertService.show).toHaveBeenCalled();
     });
   });
+
+  describe('getProductById', () => {
+    it('should perform GET request with credentials and parse the returned product', () => {
+      const nextSpy = vi.fn();
+      const mockResponse = {
+        _id: 'p1',
+        name: 'Pizza Margherita',
+        basePrice: 8.5,
+        size: [1, 6],
+        categories: ['Pizza'],
+        available: true,
+        productImages: ['https://example.com/margherita.jpg'],
+        description: 'Pomodoro e mozzarella',
+        suggestedQuantity: 1,
+        addons: ['Bufala'],
+      };
+
+      service.getProductById('p1').subscribe({ next: nextSpy });
+
+      const req = httpMock.expectOne(`${baseUrl}/p1`);
+      expect(req.request.method).toBe('GET');
+      expect(req.request.withCredentials).toBe(true);
+      req.flush(mockResponse);
+
+      expect(nextSpy).toHaveBeenCalledWith(mockResponse);
+    });
+
+    it('should delegate getProductById HTTP errors to ProductErrorHandlerService', () => {
+      const errorSpy = vi.fn();
+
+      service.getProductById('missing-id').subscribe({ error: errorSpy });
+
+      const req = httpMock.expectOne(`${baseUrl}/missing-id`);
+      expect(req.request.method).toBe('GET');
+      req.flush(
+        { message: 'Not found' },
+        { status: HttpStatusCode.NotFound, statusText: 'Not Found' },
+      );
+
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(mockAlertService.show).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateProduct', () => {
+    const updatedPayload: IProduct = {
+      name: 'Pizza Margherita DOP',
+      basePrice: 10,
+      size: [1, 6],
+      categories: ['Pizza'],
+      available: true,
+      productImages: ['https://example.com/margherita.jpg'],
+      description: 'Pomodoro San Marzano e mozzarella di bufala',
+      suggestedQuantity: 1,
+      addons: [],
+    };
+
+    it('should perform PATCH request to /products/:id with credentials and payload', () => {
+      const nextSpy = vi.fn();
+
+      service.updateProduct('p1', updatedPayload).subscribe({ next: nextSpy });
+
+      const req = httpMock.expectOne(`${baseUrl}/p1`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.withCredentials).toBe(true);
+      expect(req.request.body).toEqual(updatedPayload);
+      req.flush({ id: 'p1', ...updatedPayload });
+
+      expect(nextSpy).toHaveBeenCalledWith({ id: 'p1', ...updatedPayload });
+    });
+
+    it('should delegate updateProduct HTTP errors to ProductErrorHandlerService', () => {
+      const errorSpy = vi.fn();
+
+      service.updateProduct('p1', updatedPayload).subscribe({ error: errorSpy });
+
+      const req = httpMock.expectOne(`${baseUrl}/p1`);
+      expect(req.request.method).toBe('PATCH');
+      req.flush(
+        { message: 'Aggiornamento fallito' },
+        { status: HttpStatusCode.BadRequest, statusText: 'Bad Request' },
+      );
+
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(mockAlertService.show).toHaveBeenCalled();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ProductListSchema, ProductSchema } from './product.schema';
+import { ProductListSchema, ProductSchema, SingleProductSchema } from './product.schema';
 
 describe('ProductSchema', () => {
   const validProductPayload = {
@@ -64,6 +64,23 @@ describe('ProductSchema', () => {
       expect(() =>
         ProductListSchema.parse([validProductPayload, { name: 'Broken', basePrice: 'NaN' }]),
       ).toThrow();
+    });
+  });
+
+  describe('SingleProductSchema', () => {
+    it('should parse a direct single product object', () => {
+      const result = SingleProductSchema.parse(validProductPayload);
+      expect(result.name).toBe('Pizza Margherita');
+      expect(result.id).toBe('prod-1');
+    });
+
+    it('should unwrap and parse a single product from a wrapped response ({ data: product })', () => {
+      const result = SingleProductSchema.parse({ data: validProductPayload });
+      expect(result.name).toBe('Pizza Margherita');
+    });
+
+    it('should throw when the single product payload is invalid', () => {
+      expect(() => SingleProductSchema.parse({ name: '', basePrice: -1 })).toThrow();
     });
   });
 });

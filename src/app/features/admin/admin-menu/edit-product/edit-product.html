@@ -1,0 +1,48 @@
+@if (productResource.isLoading()) {
+  <div class="status-container" data-testid="Edit Product - Loading container">
+    <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
+    <p class="status-message">Caricamento prodotto in corso...</p>
+  </div>
+} @else if (productResource.hasValue()) {
+  <app-product-form
+    [initialProduct]="productResource.value()"
+    [isSubmitting]="isSubmitting()"
+    [requireChanges]="true"
+    submitLabel="Salva modifiche"
+    testIdPrefix="Edit Product"
+    (saveProduct)="onSaveProduct($event)"
+  />
+} @else {
+  <div class="status-container" data-testid="Edit Product - Error container">
+    <div class="error-card">
+      <div class="error-icon-wrapper">
+        <ng-icon name="heroExclamationTriangle" size="2rem" />
+      </div>
+      <h2 class="error-title">Impossibile caricare il prodotto</h2>
+      <p class="error-subtitle">
+        Verifica che il prodotto esista ancora nel listino oppure riprova.
+      </p>
+      <div class="error-actions">
+        <a
+          [routerLink]="paths.DASHBOARD.ADMIN_MENU"
+          class="back-menu-btn"
+          data-testid="Edit Product - Error back button"
+        >
+          <ng-icon name="heroArrowLeft" size="1.1rem" />
+          <span>Torna al menu</span>
+        </a>
+        @if (productId()) {
+          <button
+            type="button"
+            (click)="retryLoad()"
+            class="retry-load-btn"
+            data-testid="Edit Product - Retry button"
+          >
+            <ng-icon name="heroArrowPath" size="1.1rem" />
+            <span>Riprova</span>
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

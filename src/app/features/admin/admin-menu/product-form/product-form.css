@@ -7,7 +7,7 @@
   overflow: hidden;
 }
 
-.add-product-page {
+.product-form-page {
   @apply relative flex h-full w-full flex-col overflow-hidden bg-canvas-warm font-body text-stone-800;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .availability-switch {
-  @apply toggle toggle-success toggle-sm cursor-pointer;
+  @apply cursor-pointer;
 }
 
 .header-divider {
@@ -104,6 +104,22 @@
 
 .dropzone-subtitle {
   @apply text-xs font-medium text-stone-500;
+}
+
+.staged-images-section {
+  @apply mt-4 flex w-full flex-col gap-3 border-t border-stone-300/60 pt-4;
+}
+
+.images-preview-grid {
+  @apply grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.upload-action-row {
+  @apply flex justify-end pt-1;
+}
+
+.upload-action-btn {
+  @apply gap-1.5 rounded-xl font-semibold text-white shadow-xs;
 }
 
 /* Form Fields */

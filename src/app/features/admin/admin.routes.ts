@@ -20,6 +20,10 @@ export const ADMIN_ROUTES: Routes = [
         path: ROUTE_SEGMENTS.NEW,
         loadComponent: () => import('./admin-menu/add-product/add-product'),
       },
+      {
+        path: `${ROUTE_SEGMENTS.EDIT_PRODUCT}/:productId`,
+        loadComponent: () => import('./admin-menu/edit-product/edit-product'),
+      },
     ],
   },
   {

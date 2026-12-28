@@ -30,5 +30,17 @@ export const ProductListSchema = z.preprocess((val) => {
   return val;
 }, z.array(ProductSchema));
 
+export const SingleProductSchema = z.preprocess((val) => {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const record = val as Record<string, unknown>;
+    for (const key of ['data', 'product', 'item', 'result']) {
+      if (record[key] && typeof record[key] === 'object' && !Array.isArray(record[key])) {
+        return record[key];
+      }
+    }
+  }
+  return val;
+}, ProductSchema);
+
 export type Product = z.infer<typeof ProductSchema>;
 export type IProductDto = Product;

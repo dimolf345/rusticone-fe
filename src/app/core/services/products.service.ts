@@ -1,16 +1,16 @@
 import {
   HttpClient,
-  HttpClientCommonOptions,
   HttpErrorResponse,
+  HttpEvent,
   httpResource,
   type HttpResourceRef,
 } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { API_ENDPOINTS } from '@core/constants/api-endpoints.constant';
-import { IProduct } from '@core/models/product.model';
-import { Product, ProductListSchema } from '@core/models/product.schema';
+import { IProduct, IUploadResult } from '@core/models/product.model';
+import { Product, ProductListSchema, SingleProductSchema } from '@core/models/product.schema';
 import { environment } from '@env/environment';
-import { catchError, Observable, of, retry, switchMap, throwError } from 'rxjs';
+import { catchError, map, Observable, of, retry, switchMap, throwError } from 'rxjs';
 import { ProductErrorHandlerService } from './product-error-handler.service';
 
 @Service()
@@ -25,17 +25,16 @@ export class ProductsService {
     return `${environment.apiUrl}${API_ENDPOINTS.PRODUCTS.ROOT}`;
   }
 
-  uploadProductImages(images: File[]) {
+  uploadProductImages(images: File[]): Observable<HttpEvent<IUploadResult>> {
     const url = `${environment.apiUrl}${API_ENDPOINTS.UPLOADS.UPLOAD_PRODUCT_IMAGE}`;
     const formData = new FormData();
     images.forEach((image) => formData.append('images', image));
 
-    const httpOptions: HttpClientCommonOptions = {
+    return this.#http.post<IUploadResult>(url, formData, {
       ...this.#httpOptions,
       observe: 'events',
-    };
-
-    return this.#http.post(url, formData, httpOptions);
+      reportProgress: true,
+    });
   }
 
   getProductsResource(): HttpResourceRef<Product[]> {
@@ -46,9 +45,34 @@ export class ProductsService {
     });
   }
 
+  getProductById(productId: string): Observable<Product> {
+    const httpOptions = { ...this.#httpOptions };
+    const url = `${this.baseUrl}/${productId}`;
+
+    return this.#http.get<unknown>(url, httpOptions).pipe(
+      map((res) => SingleProductSchema.parse(res)),
+      catchError((err: HttpErrorResponse) => {
+        this.#productErrorHandler.handle(err);
+        return throwError(() => err);
+      }),
+    );
+  }
+
   createProduct(product: IProduct) {
     const httpOptions = { ...this.#httpOptions };
     return this.#http.post(this.baseUrl, product, httpOptions).pipe(
+      catchError((err: HttpErrorResponse) => {
+        this.#productErrorHandler.handle(err);
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  updateProduct(productId: string, product: Partial<IProduct>): Observable<Product> {
+    const httpOptions = { ...this.#httpOptions };
+    const url = `${this.baseUrl}/${productId}`;
+
+    return this.#http.patch<Product>(url, product, httpOptions).pipe(
       catchError((err: HttpErrorResponse) => {
         this.#productErrorHandler.handle(err);
         return throwError(() => err);
