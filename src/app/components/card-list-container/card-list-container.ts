@@ -43,6 +43,7 @@ export class CardListContainer {
   // Outputs
   readonly cardAction = output<ICardAction<ICardPayload>>();
   readonly cardActions = output<ICardAction<ICardPayload>>();
+  readonly cardClick = output<ICardPayload>();
 
   // Subcomponent child view reference
   readonly groupedComponent = viewChild(CardListGrouped);
@@ -164,6 +165,10 @@ export class CardListContainer {
   onCardAction(action: ICardAction<ICardPayload>): void {
     this.cardAction.emit(action);
     this.cardActions.emit(action);
+  }
+
+  onCardClick(item: ICardPayload): void {
+    this.cardClick.emit(item);
   }
 
   // #region PRIVATE HELPERS

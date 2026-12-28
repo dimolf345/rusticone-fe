@@ -135,5 +135,19 @@ describe('CardListGrouped', () => {
 
       expect(actionSpy).toHaveBeenCalledWith(testAction);
     });
+
+    it('should emit cardClick with item payload when child GenericCard emits cardClick', () => {
+      fixture.componentRef.setInput('hasResolvedItems', true);
+      fixture.componentRef.setInput('groups', mockGroups);
+      fixture.detectChanges();
+
+      const clickSpy = vi.fn();
+      component.cardClick.subscribe(clickSpy);
+
+      const card = template.query(By.directive(GenericCard)).componentInstance as GenericCard;
+      card.cardClick.emit();
+
+      expect(clickSpy).toHaveBeenCalledWith(mockGroups[0].items[0]);
+    });
   });
 });

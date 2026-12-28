@@ -14,7 +14,9 @@
           [actionAlwaysVisible]="cardConfig()?.actionAlwaysVisible ?? false"
           [showImgeDetail]="cardConfig()?.showImgeDetail ?? false"
           [footerClass]="cardConfig()?.footerClass ?? ''"
+          [clickable]="cardConfig()?.clickable ?? false"
           (action)="onCardAction($event)"
+          (cardClick)="onCardClick(asPayload(item))"
           data-testId="Card List Container - Generic card"
         />
       }

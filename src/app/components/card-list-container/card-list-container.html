@@ -39,6 +39,7 @@
       [initialCollapsed]="initialCollapsed()"
       [cardTemplate]="cardTemplate()"
       (cardAction)="onCardAction($event)"
+      (cardClick)="onCardClick($event)"
     >
       <ng-content />
     </app-card-list-grouped>
@@ -52,6 +53,7 @@
       [cardConfig]="cardConfig()"
       [cardTemplate]="cardTemplate()"
       (cardAction)="onCardAction($event)"
+      (cardClick)="onCardClick($event)"
     >
       <ng-content />
     </app-card-list-grid>

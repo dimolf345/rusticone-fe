@@ -93,6 +93,14 @@ describe('GenericCard', () => {
       const popoverEl = template.query(By.directive(PopoverMenu));
       expect(popoverEl).toBeTruthy();
     });
+
+    it('should apply card-clickable class when clickable input is true', () => {
+      fixture.componentRef.setInput('clickable', true);
+      fixture.detectChanges();
+
+      const card = template.query(By.css('.card-base'));
+      expect(card?.nativeElement.classList.contains('card-clickable')).toBe(true);
+    });
   });
 
   describe('Behavior', () => {

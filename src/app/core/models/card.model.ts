@@ -53,4 +53,5 @@ export interface ICardConfig {
   actionAlwaysVisible?: boolean;
   showImgeDetail?: boolean;
   footerClass?: string;
+  clickable?: boolean;
 }

@@ -1,0 +1,26 @@
+@reference "#styles";
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.menu-page {
+  @apply mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-2 pb-6 font-body sm:gap-5 sm:px-6 sm:pt-4 sm:pb-8;
+}
+
+.menu-header {
+  @apply flex items-center justify-between gap-3;
+}
+
+.menu-title {
+  @apply font-body text-xl font-bold tracking-tight text-rust-900 sm:text-2xl;
+}
+
+.search-section {
+  @apply w-full;
+}
+
+.products-section {
+  @apply w-full;
+}
