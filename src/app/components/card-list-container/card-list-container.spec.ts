@@ -286,6 +286,21 @@ describe('CardListContainer', () => {
       expect(actionSpy).toHaveBeenCalledWith(actionPayload);
     });
 
+    it('should emit cardClick with item payload when a child GenericCard is clicked in ungrouped or grouped mode', () => {
+      fixture.componentRef.setInput('items', mockProducts);
+      fixture.componentRef.setInput('groupBy', 'categories');
+      fixture.detectChanges();
+
+      const clickSpy = vi.fn();
+      component.cardClick.subscribe(clickSpy);
+
+      const firstCardDebugEl = template.query(By.directive(GenericCard));
+      const firstCardInstance = firstCardDebugEl.componentInstance as GenericCard;
+      firstCardInstance.cardClick.emit();
+
+      expect(clickSpy).toHaveBeenCalledWith(mockProducts[0]);
+    });
+
     it('should support custom groupBy function', () => {
       fixture.componentRef.setInput('items', mockProducts);
       fixture.componentRef.setInput('groupBy', (item: ICardPayload) =>

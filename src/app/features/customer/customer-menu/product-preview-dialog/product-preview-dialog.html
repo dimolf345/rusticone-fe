@@ -1,0 +1,25 @@
+<div class="product-preview-dialog" data-testId="Product Preview Dialog - Container">
+  <div class="dialog-header">
+    <h3 class="dialog-title" data-testId="Product Preview Dialog - Title">{{ title }}</h3>
+    <button
+      type="button"
+      class="dialog-icon-close-btn"
+      aria-label="Chiudi dettaglio prodotto"
+      (click)="onClose()"
+      data-testId="Product Preview Dialog - Close icon button"
+    >
+      <ng-icon name="heroXMark" size="1.15rem" />
+    </button>
+  </div>
+
+  <div class="dialog-actions" data-testId="Product Preview Dialog - Actions">
+    <button
+      type="button"
+      class="dialog-close-btn"
+      (click)="onClose()"
+      data-testId="Product Preview Dialog - Close button"
+    >
+      Chiudi
+    </button>
+  </div>
+</div>

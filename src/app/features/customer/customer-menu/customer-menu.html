@@ -1,0 +1,33 @@
+<div class="menu-page" data-testId="Customer Menu - Page container">
+  <div class="menu-header">
+    <h2 class="menu-title" data-testId="Customer Menu - Main title">Il Nostro Menu</h2>
+  </div>
+
+  <!-- Searchbar Section -->
+  <div class="search-section" data-testId="Customer Menu - Search container">
+    <app-searchbar
+      autoFocus
+      [size]="layoutService.screenSize()"
+      [(search)]="searchQuery"
+      placeholder="Cerca pietanze nel menu..."
+      data-testId="Customer Menu - Searchbar"
+    />
+  </div>
+
+  <!-- Products List Section -->
+  <section class="products-section" data-testId="Customer Menu - Products container">
+    <app-card-list-container
+      [httpResource]="productResource"
+      [items]="cardItems()"
+      [cardConfig]="cardConfig()"
+      [searchTerm]="debouncedQuery.value()"
+      groupBy="categories"
+      [groupOrder]="categoryOrder"
+      emptyTitle="Nessuna pietanza"
+      emptySubtitle="Non ci sono pietanze corrispondenti alla ricerca."
+      loadingMessage="Caricamento menu in corso..."
+      (cardClick)="onProductClick($event)"
+      data-testId="Customer Menu - Products list"
+    />
+  </section>
+</div>

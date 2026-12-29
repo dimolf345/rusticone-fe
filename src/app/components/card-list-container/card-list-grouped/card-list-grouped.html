@@ -30,27 +30,26 @@
           />
         </summary>
         <div class="group-content">
-          <div
-            class="card-grid"
-            [attr.data-testId]="'Card List Container - Grid ' + group.key"
-          >
+          <div class="card-grid" [attr.data-testId]="'Card List Container - Grid ' + group.key">
             @for (item of group.items; track trackBy(item, $index)) {
               @if (cardTemplate(); as tpl) {
-                <ng-container
-                  *ngTemplateOutlet="tpl; context: { $implicit: item, item: item }"
-                />
+                <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item, item: item }" />
               } @else {
                 <app-generic-card
                   [payload]="asPayload(item)"
                   [actions]="actions()"
                   [layout]="cardConfig()?.layout ?? 'vertical'"
                   [size]="cardConfig()?.size ?? 'regular'"
-                  [round]="cardConfig()?.round ?? (cardConfig()?.border === 'sm' ? 'sm' : 'regular')"
+                  [round]="
+                    cardConfig()?.round ?? (cardConfig()?.border === 'sm' ? 'sm' : 'regular')
+                  "
                   [actionsDisplay]="cardConfig()?.actionsDisplay ?? 'auto'"
                   [actionAlwaysVisible]="cardConfig()?.actionAlwaysVisible ?? false"
                   [showImgeDetail]="cardConfig()?.showImgeDetail ?? false"
                   [footerClass]="cardConfig()?.footerClass ?? ''"
+                  [clickable]="cardConfig()?.clickable ?? false"
                   (action)="onCardAction($event)"
+                  (cardClick)="onCardClick(asPayload(item))"
                   data-testId="Card List Container - Generic card"
                 />
               }
@@ -91,10 +90,7 @@
           />
         </summary>
         <div class="group-content">
-          <div
-            class="card-grid"
-            [attr.data-testId]="'Card List Container - Grid ' + group.key"
-          >
+          <div class="card-grid" [attr.data-testId]="'Card List Container - Grid ' + group.key">
             @for (card of group.items; track $index) {
               @if (card.cardTemplate(); as tpl) {
                 <ng-container *ngTemplateOutlet="tpl" />

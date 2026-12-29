@@ -36,6 +36,7 @@ export class GenericCard {
   readonly actionsDisplay = input<'auto' | 'buttons' | 'menu'>('auto');
   readonly showImgeDetail = input(false, { transform: booleanAttribute });
   readonly footerClass = input<string>('');
+  readonly clickable = input(false, { transform: booleanAttribute });
 
   // Outputs
   readonly action = output<ICardAction<ICardPayload>>();
@@ -48,7 +49,10 @@ export class GenericCard {
     const cardLayoutClass = `card-${this.layout()}`;
     const cardRoundClass = `card-round-${this.round()}`;
     const noImageClass = !this.payload()?.imageUrl ? 'card-no-image' : '';
-    return [cardSizeClass, cardLayoutClass, cardRoundClass, noImageClass].filter(Boolean);
+    const clickableClass = this.clickable() ? 'card-clickable' : '';
+    return [cardSizeClass, cardLayoutClass, cardRoundClass, noImageClass, clickableClass].filter(
+      Boolean,
+    );
   });
 
   readonly showInputBindingTemplate = computed(() => this.payload() !== null);

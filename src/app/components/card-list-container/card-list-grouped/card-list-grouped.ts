@@ -33,10 +33,12 @@ export class CardListGrouped {
   readonly actions = input<ICardAction[]>([]);
   readonly cardConfig = input<ICardConfig | null | undefined>(undefined);
   readonly initialCollapsed = input<boolean>(false);
-  readonly cardTemplate =
-    input<TemplateRef<{ $implicit: unknown; item: unknown }> | null | undefined>(null);
+  readonly cardTemplate = input<
+    TemplateRef<{ $implicit: unknown; item: unknown }> | null | undefined
+  >(null);
 
   readonly cardAction = output<ICardAction<ICardPayload>>();
+  readonly cardClick = output<ICardPayload>();
 
   readonly #groupOpenState = signal<Record<string, boolean>>({});
 
@@ -62,6 +64,10 @@ export class CardListGrouped {
 
   onCardAction(action: ICardAction<ICardPayload>): void {
     this.cardAction.emit(action);
+  }
+
+  onCardClick(item: ICardPayload): void {
+    this.cardClick.emit(item);
   }
 
   asPayload(item: ICardPayload): ICardPayload {
