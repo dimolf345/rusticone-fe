@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   signal,
@@ -45,6 +46,7 @@ export class LoginComponent {
   #authService = inject(AuthService);
   #router = inject(Router);
   #validationService = inject(FormValidationService);
+  #destroyRef = inject(DestroyRef);
   protected readonly googleBtn = viewChild<ElementRef<HTMLElement>>('googleBtn');
 
   readonly showPassword = signal(false);
@@ -80,14 +82,7 @@ export class LoginComponent {
     afterNextRender(() => {
       const container = this.googleBtn()?.nativeElement;
       if (container) {
-        this.#authService.renderGoogleButton(container, {
-          onSuccess: (authResponse) => {
-            this.#authService.redirectUserByRole(authResponse.user).catch(() => { });
-          },
-          onError: (error) => {
-            console.error('Google Sign-in failed:', error);
-          },
-        });
+        this.#observeGoogleButtonContainer(container);
       }
     });
   }
@@ -113,13 +108,44 @@ export class LoginComponent {
         catchError((err) => {
           console.log(err);
           return [];
-        })
+        }),
       )
-      .subscribe().add(() => this.isLoading.set(false));
+      .subscribe()
+      .add(() => this.isLoading.set(false));
   }
 
   onRegister(): void {
-    this.#router.navigate([APP_PATHS.REGISTER]).catch(() => { });
+    this.#router.navigate([APP_PATHS.REGISTER]).catch(() => {});
+  }
+
+  /**
+   * Renders the Google Identity Services button and keeps it in sync with the container width.
+   *
+   * The GIS button is an iframe with a fixed integer pixel width in `[200, 400]`, so it must be
+   * re-rendered whenever the clamped container width changes. `ResizeObserver` fires once right
+   * after `observe()` with the laid-out width and at most once per frame on size changes.
+   */
+  #observeGoogleButtonContainer(container: HTMLElement): void {
+    let renderedWidth = 0;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const rawWidth = Math.floor(entry.contentRect.width);
+      if (rawWidth === 0) return;
+
+      const buttonWidth = Math.max(200, Math.min(rawWidth, 400));
+      if (buttonWidth === renderedWidth) return;
+
+      renderedWidth = buttonWidth;
+      this.#authService.renderGoogleButton(container, {
+        customOptions: { width: buttonWidth },
+        onSuccess: (authResponse) => {
+          this.#authService.redirectUserByRole(authResponse.user).catch(() => {});
+        },
+        onError: (error) => console.error('Google Sign-in failed:', error),
+      });
+    });
+
+    observer.observe(container);
+    this.#destroyRef.onDestroy(() => observer.disconnect());
   }
 }
-

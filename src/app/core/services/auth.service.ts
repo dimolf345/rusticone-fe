@@ -19,7 +19,7 @@ import { AuthErrorHandlerService } from './auth-error-handler.service';
 export interface IRenderGoogleButtonOptions {
   onSuccess?: (user: IAuthResponse) => void;
   onError?: (err: unknown) => void;
-  customOptions?: google.accounts.id.GsiButtonConfiguration;
+  customOptions?: Partial<google.accounts.id.GsiButtonConfiguration>;
 }
 
 const LAST_ROUTE_STORAGE_KEY = 'rusticone_last_route';
@@ -38,6 +38,10 @@ export class AuthService {
   #currentUser = signal<IUser | null>(null);
   #isLoading = signal<boolean>(false);
   #refreshPromise: Promise<boolean> | null = null;
+  #googleInitialized = false;
+  #googleCallbacks?: Pick<IRenderGoogleButtonOptions, 'onSuccess' | 'onError'>;
+  #googleSdkPollTimer: ReturnType<typeof setInterval> | null = null;
+  #googleSdkTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly currentUser = this.#currentUser.asReadonly();
   readonly accessToken = this.#accessToken.asReadonly();
@@ -245,29 +249,43 @@ export class AuthService {
    * Initializes Google Identity Services and renders the official Google button inside the container.
    */
   renderGoogleButton(container: HTMLElement, options?: IRenderGoogleButtonOptions): void {
+    this.#clearGoogleSdkTimers();
+    this.#googleCallbacks = {
+      onSuccess: options?.onSuccess,
+      onError: options?.onError,
+    };
+
     const initAndRender = () => {
       if (typeof google === 'undefined' || !google?.accounts?.id) {
-        options?.onError?.(new Error('Google Identity Services SDK non caricato.'));
+        this.#googleCallbacks?.onError?.(new Error('Google Identity Services SDK non caricato.'));
         return;
       }
 
-      google.accounts.id.initialize({
-        client_id: environment.googleClientId,
-        callback: async (response: google.accounts.id.CredentialResponse) => {
-          try {
-            if (!response.credential) {
-              throw new Error('Nessun token ID Google ricevuto');
-            }
+      if (!this.#googleInitialized) {
+        google.accounts.id.initialize({
+          client_id: environment.googleClientId,
+          callback: async (response: google.accounts.id.CredentialResponse) => {
+            try {
+              if (!response.credential) {
+                throw new Error('Nessun token ID Google ricevuto');
+              }
 
-            const authResponse = await this.#verifyGoogleTokenOnBackend(response.credential);
-            this.#accessToken.set(authResponse.accessToken);
-            this.#currentUser.set(authResponse.user);
-            options?.onSuccess?.(authResponse);
-          } catch (err) {
-            options?.onError?.(err);
-          }
-        },
-      });
+              const authResponse = await this.#verifyGoogleTokenOnBackend(response.credential);
+              this.#accessToken.set(authResponse.accessToken);
+              this.#currentUser.set(authResponse.user);
+              this.#googleCallbacks?.onSuccess?.(authResponse);
+            } catch (err) {
+              this.#googleCallbacks?.onError?.(err);
+            }
+          },
+        });
+        this.#googleInitialized = true;
+      }
+
+      const measuredWidth = Math.floor(
+        container.getBoundingClientRect().width || container.offsetWidth || 350,
+      );
+      const buttonWidth = Math.max(200, Math.min(measuredWidth, 400));
 
       const buttonConfig: google.accounts.id.GsiButtonConfiguration = {
         type: 'standard',
@@ -275,11 +293,12 @@ export class AuthService {
         size: 'large',
         text: 'continue_with',
         shape: 'pill',
-        width: Math.min(container.offsetWidth || 350, 400),
+        width: buttonWidth,
         logo_alignment: 'left',
         ...options?.customOptions,
       };
 
+      container.replaceChildren();
       google.accounts.id.renderButton(container, buttonConfig);
     };
 
@@ -287,14 +306,27 @@ export class AuthService {
       initAndRender();
     } else {
       // If script is still loading, wait briefly for SDK
-      const checkInterval = setInterval(() => {
+      this.#googleSdkPollTimer = setInterval(() => {
         if (typeof google !== 'undefined' && google?.accounts?.id) {
-          clearInterval(checkInterval);
+          this.#clearGoogleSdkTimers();
           initAndRender();
         }
       }, 100);
 
-      setTimeout(() => clearInterval(checkInterval), 5000);
+      this.#googleSdkTimeoutTimer = setTimeout(() => {
+        this.#clearGoogleSdkTimers();
+      }, 5000);
+    }
+  }
+
+  #clearGoogleSdkTimers(): void {
+    if (this.#googleSdkPollTimer !== null) {
+      clearInterval(this.#googleSdkPollTimer);
+      this.#googleSdkPollTimer = null;
+    }
+    if (this.#googleSdkTimeoutTimer !== null) {
+      clearTimeout(this.#googleSdkTimeoutTimer);
+      this.#googleSdkTimeoutTimer = null;
     }
   }
 

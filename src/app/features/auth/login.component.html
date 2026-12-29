@@ -1,4 +1,4 @@
-<div class="login-page">
+<div class="login-page" data-testid="Login - Page container">
   <!-- Top decorative accent line -->
   <div class="top-accent-bar"></div>
 
@@ -8,10 +8,15 @@
   <div class="bg-shape bg-shape-bottom"></div>
 
   <!-- Main Login Container -->
-  <main class="login-container">
+  <main class="login-container" data-testid="Login - Main container">
     <app-main-logo />
     <!-- Login Form -->
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+    <form
+      [formGroup]="loginForm"
+      (ngSubmit)="onSubmit()"
+      class="login-form"
+      data-testid="Login - Form"
+    >
       <!-- Username Fieldset -->
       <fieldset class="fieldset w-full">
         <label class="label form-label" for="username"> Nome utente </label>
@@ -26,10 +31,11 @@
             class="input form-input"
             placeholder="username o email"
             autocomplete="username"
+            data-testid="Login - Username input"
           />
         </div>
         @if (usernameError()) {
-          <span class="form-error">{{ usernameError() }}</span>
+          <span class="form-error" data-testid="Login - Username error">{{ usernameError() }}</span>
         }
       </fieldset>
 
@@ -47,12 +53,14 @@
             class="input form-input form-input-password"
             placeholder="••••••••"
             autocomplete="current-password"
+            data-testid="Login - Password input"
           />
           <button
             type="button"
             (click)="togglePassword()"
             class="password-toggle-btn"
             [attr.aria-label]="showPassword() ? 'Nascondi password' : 'Mostra password'"
+            data-testid="Login - Password toggle button"
           >
             @if (showPassword()) {
               <ng-icon size="1.25rem" name="heroEyeSlash" class="field-icon" />
@@ -62,12 +70,17 @@
           </button>
         </div>
         @if (passwordError()) {
-          <span class="form-error">{{ passwordError() }}</span>
+          <span class="form-error" data-testid="Login - Password error">{{ passwordError() }}</span>
         }
       </fieldset>
 
       <!-- Submit Button -->
-      <button type="submit" [disabled]="isLoading()" class="submit-btn">
+      <button
+        type="submit"
+        [disabled]="isLoading()"
+        class="submit-btn"
+        data-testid="Login - Submit button"
+      >
         @if (isLoading()) {
           <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
           <span>Accesso in corso...</span>
@@ -85,16 +98,27 @@
       <span class="divider-line"></span>
     </div>
 
-    <div class="secondary-actions">
+    <div class="secondary-actions" data-testid="Login - Secondary actions">
       <!-- Google Sign In Button Container -->
-      <div class="google-btn-wrapper">
-        <div #googleBtn class="google-btn-container"></div>
+      <div class="google-btn-wrapper" data-testid="Login - Google button wrapper">
+        <div
+          #googleBtn
+          class="google-btn-container"
+          data-testid="Login - Google button container"
+        ></div>
       </div>
 
       <!-- Manual Registration Action -->
       <div class="register-row">
         <span>Non hai un account?</span>
-        <button type="button" (click)="onRegister()" class="register-link-btn">Registrati</button>
+        <button
+          type="button"
+          (click)="onRegister()"
+          class="register-link-btn"
+          data-testid="Login - Register button"
+        >
+          Registrati
+        </button>
       </div>
     </div>
   </main>
