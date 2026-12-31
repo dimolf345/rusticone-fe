@@ -6,7 +6,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DialogService, ICardConfig, ICardPayload, LayoutService, productToCardItem } from '@core';
+import { RouterLink } from '@angular/router';
+import {
+  APP_PATHS,
+  DialogService,
+  ICardConfig,
+  ICardPayload,
+  LayoutService,
+  productToCardItem,
+} from '@core';
 import { DEFAULT_PRODUCT_CATEGORIES } from '@core/models/product.model';
 import { ProductsService } from '@core/services/products.service';
 import { CardListContainer } from '../../../components/card-list-container/card-list-container';
@@ -18,13 +26,14 @@ import {
 
 @Component({
   selector: 'app-customer-menu',
-  imports: [Searchbar, CardListContainer],
+  imports: [Searchbar, RouterLink, CardListContainer],
   templateUrl: './customer-menu.html',
   styleUrl: './customer-menu.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class CustomerMenu {
   // #region DEPENDENCIES
+  protected readonly paths = APP_PATHS;
   readonly layoutService = inject(LayoutService);
   readonly #productsService = inject(ProductsService);
   readonly #dialogService = inject(DialogService);

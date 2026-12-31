@@ -8,9 +8,12 @@ export const API_ENDPOINTS = {
     LOGOUT: '/auth/logout',
   },
   UPLOADS: {
-    UPLOAD_PRODUCT_IMAGE: '/uploads/temp'
+    UPLOAD_PRODUCT_IMAGE: '/uploads/temp',
   },
   PRODUCTS: {
-    ROOT: '/products'
-  }
+    ROOT: '/products',
+  },
+  QUOTES: {
+    ROOT: '/quotes',
+  },
 };

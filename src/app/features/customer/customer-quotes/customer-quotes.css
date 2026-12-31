@@ -1,0 +1,30 @@
+@reference "#styles";
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.quotes-page {
+  @apply mx-auto flex max-w-4xl flex-col gap-5 px-4 pt-3 pb-8 font-body sm:gap-6 sm:px-6 sm:pt-5 sm:pb-10;
+}
+
+.quotes-header {
+  @apply flex flex-col items-start gap-1.5;
+}
+
+.quotes-badge {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-terracotta-300/60 bg-terracotta-100/80 px-3 py-1 text-xs font-bold tracking-wide text-rust-700;
+}
+
+.quotes-title {
+  @apply font-display text-2xl font-bold tracking-tight text-rust-900 sm:text-3xl;
+}
+
+.quotes-subtitle {
+  @apply max-w-2xl text-sm text-stone-600 sm:text-base;
+}
+
+.quotes-form-section {
+  @apply w-full;
+}

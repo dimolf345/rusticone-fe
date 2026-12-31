@@ -12,6 +12,10 @@ export const CUSTOMER_ROUTES: Routes = [
     path: ROUTE_SEGMENTS.MENU,
     loadComponent: () => import('./customer-menu/customer-menu'),
   },
+  {
+    path: ROUTE_SEGMENTS.QUOTES,
+    loadComponent: () => import('./customer-quotes/customer-quotes'),
+  },
 ];
 
 export default CUSTOMER_ROUTES;

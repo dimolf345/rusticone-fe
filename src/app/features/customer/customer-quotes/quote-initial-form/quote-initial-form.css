@@ -1,0 +1,95 @@
+@reference "#styles";
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.quote-form-card {
+  @apply flex w-full flex-col gap-5 rounded-3xl border border-rust-900/10 bg-white/90 p-5 font-body shadow-sm backdrop-blur-xs sm:gap-6 sm:p-7;
+}
+
+.form-section {
+  @apply flex flex-col gap-4;
+}
+
+.section-header {
+  @apply flex items-center gap-3 pb-1;
+}
+
+.section-icon-badge {
+  @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-terracotta-100/80 text-rust-700 shadow-2xs;
+}
+
+.section-title {
+  @apply font-display text-base font-bold text-rust-900 sm:text-lg;
+}
+
+.section-subtitle {
+  @apply text-xs text-stone-500 sm:text-sm;
+}
+
+.section-divider {
+  @apply h-px w-full bg-stone-200/80;
+}
+
+.form-fieldset {
+  @apply w-full gap-1;
+}
+
+.form-label {
+  @apply pb-0.5 text-xs font-bold text-stone-900 sm:text-sm;
+}
+
+.input-wrapper,
+.textarea-wrapper {
+  @apply relative w-full;
+}
+
+.input-icon-left {
+  @apply pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-3.5 text-stone-500;
+}
+
+.form-input {
+  @apply w-full rounded-2xl border border-stone-300/70 bg-input-bg px-4 py-2.5 text-sm text-stone-900 transition-all placeholder:text-stone-400 hover:bg-input-hover focus:bg-white focus:ring-2 focus:ring-terracotta/40 focus:outline-hidden sm:py-3 sm:text-base;
+}
+
+.form-input-with-icon {
+  @apply pl-10 sm:pl-11;
+}
+
+.form-textarea {
+  @apply w-full resize-none rounded-2xl border border-stone-300/70 bg-input-bg p-3.5 text-sm text-stone-900 transition-all placeholder:text-stone-400 hover:bg-input-hover focus:bg-white focus:ring-2 focus:ring-terracotta/40 focus:outline-hidden sm:text-base;
+}
+
+.form-row-2col {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+}
+
+.form-row-street {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
+}
+
+.form-row-street > .form-fieldset:first-child {
+  @apply sm:col-span-2;
+}
+
+.form-row-city {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-3;
+}
+
+.form-row-city > .form-fieldset:first-child {
+  @apply sm:col-span-2;
+}
+
+.form-error {
+  @apply mt-0.5 px-1 text-xs font-medium text-error;
+}
+
+.form-actions {
+  @apply flex justify-end pt-1;
+}
+
+.submit-btn {
+  @apply btn btn-primary btn-scale flex w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-base font-bold text-white shadow-md shadow-terracotta-300/30 sm:w-auto sm:min-w-48;
+}
