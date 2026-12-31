@@ -1,0 +1,225 @@
+<form
+  [formGroup]="quoteForm"
+  (ngSubmit)="onSubmit()"
+  class="quote-form-card"
+  data-testId="Quote Initial Form - Form"
+  novalidate
+>
+  <!-- General Information Section -->
+  <section class="form-section" data-testId="Quote Initial Form - General section">
+    <div class="section-header">
+      <span class="section-icon-badge" aria-hidden="true">
+        <ng-icon name="heroCalendarDays" size="1.25rem" />
+      </span>
+      <div>
+        <h3 class="section-title">Informazioni Generali</h3>
+        <p class="section-subtitle">Indicaci per chi è il buffet, quando e per quanti ospiti</p>
+      </div>
+    </div>
+
+    <!-- Customer Name Field -->
+    <fieldset class="fieldset form-fieldset">
+      <label class="label form-label" for="quote-customer-name">Nome del cliente *</label>
+      <div class="input-wrapper">
+        <span class="input-icon-left" aria-hidden="true">
+          <ng-icon name="heroUser" size="1.2rem" />
+        </span>
+        <input
+          id="quote-customer-name"
+          type="text"
+          formControlName="customerName"
+          class="input form-input form-input-with-icon"
+          placeholder="es. Mario Rossi"
+          autocomplete="name"
+          data-testId="Quote Initial Form - Customer name input"
+        />
+      </div>
+      @if (customerNameError()) {
+        <span class="form-error" data-testId="Quote Initial Form - Customer name error">
+          {{ customerNameError() }}
+        </span>
+      }
+    </fieldset>
+
+    <!-- Delivery Date & Expected People Row -->
+    <div class="form-row-2col">
+      <!-- Delivery Date Field -->
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-delivery-date">Data di consegna *</label>
+        <div class="input-wrapper">
+          <span class="input-icon-left" aria-hidden="true">
+            <ng-icon name="heroCalendarDays" size="1.2rem" />
+          </span>
+          <input
+            id="quote-delivery-date"
+            type="date"
+            [min]="minDeliveryDate"
+            formControlName="deliveryDate"
+            class="input form-input form-input-with-icon"
+            data-testId="Quote Initial Form - Delivery date input"
+          />
+        </div>
+        @if (deliveryDateError()) {
+          <span class="form-error" data-testId="Quote Initial Form - Delivery date error">
+            {{ deliveryDateError() }}
+          </span>
+        }
+      </fieldset>
+
+      <!-- Requested People Field -->
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-requested-people">
+          Numero di persone previste *
+        </label>
+        <div class="input-wrapper">
+          <span class="input-icon-left" aria-hidden="true">
+            <ng-icon name="heroUserGroup" size="1.2rem" />
+          </span>
+          <input
+            id="quote-requested-people"
+            type="number"
+            min="1"
+            step="1"
+            formControlName="requestedPeople"
+            class="input form-input form-input-with-icon"
+            placeholder="es. 25"
+            data-testId="Quote Initial Form - Requested people input"
+          />
+        </div>
+        @if (requestedPeopleError()) {
+          <span class="form-error" data-testId="Quote Initial Form - Requested people error">
+            {{ requestedPeopleError() }}
+          </span>
+        }
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Delivery Address Section -->
+  <section
+    formGroupName="deliveryAddress"
+    class="form-section"
+    data-testId="Quote Initial Form - Address section"
+  >
+    <div class="section-header">
+      <span class="section-icon-badge" aria-hidden="true">
+        <ng-icon name="heroMapPin" size="1.25rem" />
+      </span>
+      <div>
+        <h3 class="section-title">Indirizzo di Consegna</h3>
+        <p class="section-subtitle">Dove consegneremo il tuo buffet artigianale</p>
+      </div>
+    </div>
+
+    <!-- Street & Unit Row -->
+    <div class="form-row-street">
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-address-street">Via e numero civico *</label>
+        <div class="input-wrapper">
+          <span class="input-icon-left" aria-hidden="true">
+            <ng-icon name="heroMapPin" size="1.2rem" />
+          </span>
+          <input
+            id="quote-address-street"
+            type="text"
+            formControlName="street"
+            class="input form-input form-input-with-icon"
+            placeholder="es. Via Roma 42"
+            autocomplete="street-address"
+            data-testId="Quote Initial Form - Street input"
+          />
+        </div>
+        @if (streetError()) {
+          <span class="form-error" data-testId="Quote Initial Form - Street error">
+            {{ streetError() }}
+          </span>
+        }
+      </fieldset>
+
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-address-unit">Interno / Scala</label>
+        <div class="input-wrapper">
+          <span class="input-icon-left" aria-hidden="true">
+            <ng-icon name="heroBuildingOffice2" size="1.2rem" />
+          </span>
+          <input
+            id="quote-address-unit"
+            type="text"
+            formControlName="unit"
+            class="input form-input form-input-with-icon"
+            placeholder="es. Scala B, Int. 4"
+            data-testId="Quote Initial Form - Unit input"
+          />
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- City & Zip Code Row -->
+    <div class="form-row-city">
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-address-city">Città *</label>
+        <div class="input-wrapper">
+          <input
+            id="quote-address-city"
+            type="text"
+            formControlName="city"
+            class="input form-input"
+            placeholder="es. Lecce"
+            autocomplete="address-level2"
+            data-testId="Quote Initial Form - City input"
+          />
+        </div>
+        @if (cityError()) {
+          <span class="form-error" data-testId="Quote Initial Form - City error">
+            {{ cityError() }}
+          </span>
+        }
+      </fieldset>
+
+      <fieldset class="fieldset form-fieldset">
+        <label class="label form-label" for="quote-address-zipcode">CAP *</label>
+        <div class="input-wrapper">
+          <input
+            id="quote-address-zipcode"
+            type="text"
+            formControlName="zipCode"
+            class="input form-input"
+            placeholder="es. 73100"
+            autocomplete="postal-code"
+            data-testId="Quote Initial Form - Zip code input"
+          />
+        </div>
+        @if (zipCodeError()) {
+          <span class="form-error" data-testId="Quote Initial Form - Zip code error">
+            {{ zipCodeError() }}
+          </span>
+        }
+      </fieldset>
+    </div>
+
+    <!-- Address Notes Field -->
+    <fieldset class="fieldset form-fieldset">
+      <label class="label form-label" for="quote-address-notes">Note per la consegna</label>
+      <div class="textarea-wrapper">
+        <textarea
+          id="quote-address-notes"
+          rows="2"
+          formControlName="notes"
+          class="textarea form-textarea"
+          placeholder="Citofono, indicazioni utili per il corriere..."
+          data-testId="Quote Initial Form - Address notes input"
+        ></textarea>
+      </div>
+    </fieldset>
+  </section>
+
+  <!-- Submit Footer -->
+  <div class="form-actions">
+    <button type="submit" class="submit-btn" data-testId="Quote Initial Form - Submit button">
+      <span>Continua</span>
+      <ng-icon name="heroArrowRight" size="1.2rem" />
+    </button>
+  </div>
+</form>

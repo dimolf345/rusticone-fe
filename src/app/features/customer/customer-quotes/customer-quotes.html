@@ -1,0 +1,24 @@
+<div class="quotes-page" data-testId="Customer Quotes - Page container">
+  <header class="quotes-header" data-testId="Customer Quotes - Header container">
+    <span class="quotes-badge" data-testId="Customer Quotes - Step badge">
+      <ng-icon name="heroSparkles" size="0.95rem" />
+      <span>Preventivo Buffet</span>
+    </span>
+    <h2 class="quotes-title" data-testId="Customer Quotes - Main title">
+      Crea il tuo Preventivo Buffet
+    </h2>
+    <p class="quotes-subtitle" data-testId="Customer Quotes - Subtitle">
+      Inserisci le informazioni generali sull'evento e sulla consegna per iniziare a comporre la tua
+      proposta su misura.
+    </p>
+  </header>
+
+  <section class="quotes-form-section" data-testId="Customer Quotes - Form container">
+    <app-quote-initial-form
+      [customerName]="prefilledCustomerName()"
+      [initialData]="initialQuoteInfo()"
+      (submitInitialInfo)="onInitialInfoSubmit($event)"
+      data-testId="Customer Quotes - Initial form"
+    />
+  </section>
+</div>

@@ -2,7 +2,8 @@ import { type HttpResourceRef } from '@angular/common/http';
 import { ComponentRef, DebugElement, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { DialogService, getByTestId, LayoutService, Product } from '@core';
+import { provideRouter } from '@angular/router';
+import { APP_PATHS, DialogService, getByTestId, LayoutService, Product } from '@core';
 import { MockLayoutService } from '@core/mocks';
 import { ProductsService } from '@core/services/products.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -74,6 +75,7 @@ describe('CustomerMenu', () => {
     await TestBed.configureTestingModule({
       imports: [CustomerMenu],
       providers: [
+        provideRouter([]),
         { provide: LayoutService, useClass: MockLayoutService },
         { provide: ProductsService, useValue: mockProductsService },
       ],
@@ -98,14 +100,24 @@ describe('CustomerMenu', () => {
       expect(pageContainer).toBeTruthy();
     });
 
-    it('should display the main title "Il Nostro Menu" as an h2 element without an add button', () => {
+    it('should display the main title "Il Nostro Menu" as an h2 element', () => {
       const mainTitle = getByTestId(template, 'Main title', { prefix: testIdPrefix });
-      const addBtn = getByTestId(template, 'Add button', { prefix: testIdPrefix });
 
       expect(mainTitle).toBeTruthy();
       expect(mainTitle?.nativeElement.tagName.toLowerCase()).toBe('h2');
       expect(mainTitle?.nativeElement.textContent.trim()).toBe('Il Nostro Menu');
-      expect(addBtn).toBeNull();
+    });
+
+    it('should display the "Crea un nuovo buffet" nav-link button linking to CUSTOMER_QUOTES route', () => {
+      const createBuffetBtn = getByTestId(template, 'Create buffet button', {
+        prefix: testIdPrefix,
+      });
+
+      expect(createBuffetBtn).toBeTruthy();
+      expect(createBuffetBtn?.nativeElement.textContent.trim()).toBe('Crea un nuovo buffet');
+      expect(
+        createBuffetBtn?.attributes['href'] || createBuffetBtn?.nativeElement.getAttribute('href'),
+      ).toBe(APP_PATHS.DASHBOARD.CUSTOMER_QUOTES);
     });
 
     it('should display the searchbar below the title', () => {

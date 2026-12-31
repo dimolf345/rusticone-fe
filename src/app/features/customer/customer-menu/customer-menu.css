@@ -17,6 +17,10 @@
   @apply font-body text-xl font-bold tracking-tight text-rust-900 sm:text-2xl;
 }
 
+.create-buffet-btn {
+  @apply btn btn-primary btn-sm btn-scale gap-1 rounded-xl shadow-xs sm:btn-md;
+}
+
 .search-section {
   @apply w-full;
 }
