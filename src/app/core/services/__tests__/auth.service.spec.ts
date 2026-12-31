@@ -256,7 +256,7 @@ describe('AuthService', () => {
       const mockInitialize = vi.fn();
       const mockRenderButton = vi.fn();
 
-      (globalThis as any).google = {
+      (globalThis as unknown as { google: unknown }).google = {
         accounts: {
           id: {
             initialize: mockInitialize,
@@ -268,8 +268,59 @@ describe('AuthService', () => {
       const container = document.createElement('div');
       service.renderGoogleButton(container);
 
-      expect(mockInitialize).toHaveBeenCalled();
-      expect(mockRenderButton).toHaveBeenCalledWith(container, expect.any(Object));
+      expect(mockInitialize).toHaveBeenCalledTimes(1);
+      expect(mockRenderButton).toHaveBeenCalledWith(
+        container,
+        expect.objectContaining({
+          width: 350,
+        }),
+      );
+    });
+
+    it('should clear stale children, clamp button width to [200, 400], and avoid duplicate SDK initialization on re-render', () => {
+      const mockInitialize = vi.fn();
+      const mockRenderButton = vi.fn();
+
+      (globalThis as unknown as { google: unknown }).google = {
+        accounts: {
+          id: {
+            initialize: mockInitialize,
+            renderButton: mockRenderButton,
+          },
+        },
+      };
+
+      const container = document.createElement('div');
+      container.appendChild(document.createElement('iframe'));
+      vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
+        width: 150,
+      } as DOMRect);
+
+      service.renderGoogleButton(container);
+
+      expect(container.childElementCount).toBe(0);
+      expect(mockInitialize).toHaveBeenCalledTimes(1);
+      expect(mockRenderButton).toHaveBeenLastCalledWith(
+        container,
+        expect.objectContaining({
+          width: 200,
+        }),
+      );
+
+      vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
+        width: 520,
+      } as DOMRect);
+
+      service.renderGoogleButton(container);
+
+      expect(mockInitialize).toHaveBeenCalledTimes(1);
+      expect(mockRenderButton).toHaveBeenCalledTimes(2);
+      expect(mockRenderButton).toHaveBeenLastCalledWith(
+        container,
+        expect.objectContaining({
+          width: 400,
+        }),
+      );
     });
   });
 });
